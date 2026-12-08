@@ -42,6 +42,6 @@ All prototypes use the `.spike` identifier and access group, except the second p
 
 ## 6. Release build and integration checks
 
-- [ ] 6.1 Add the release `mise` task (only after group 4 is complete); verify the hardened runtime, the release access group, and no `get-task-allow`, `allow-dyld-environment-variables`, or `disable-library-validation` entitlement
-- [ ] 6.2 Write `docs/security-checklist.md` from the quick tests in the review notes and the high findings in the plan review, run it on the release build, and verify that every item passes
-- [ ] 6.3 Verify every spec scenario that needs a person: two invocations, no answer, password fallback, watch approval and exclusion, biometry-only with the lid closed, and deletion after an enrollment change; in the macOS 15 VM, verify that the policies work and record SSH behavior with no one logged in
+- [x] 6.1 Add the release `mise` task (only after group 4 is complete); verify the hardened runtime, the release access group, and no `get-task-allow`, `allow-dyld-environment-variables`, or `disable-library-validation` entitlement
+- [x] 6.2 Write `docs/security-checklist.md` from the quick tests in the review notes and the high findings in the plan review, run it on the release build, and verify that every item passes
+- [x] 6.3 Verify every spec scenario that needs a person: two invocations, no answer, password fallback, watch approval of a default secret, no watch for biometry-only, biometry-only with the lid closed, and deletion after an enrollment change; in the macOS 15 VM, verify that the policies work and record SSH behavior with no one logged in

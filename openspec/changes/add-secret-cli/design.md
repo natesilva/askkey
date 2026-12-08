@@ -4,7 +4,7 @@
 
 See `proposal.md` for the motivation, `docs/kctouch-review-notes.md` for the failures to avoid, and `docs/plan-review.md` for an adversarial review. The repository has no source code.
 
-The threat is a malicious process that runs as the user. The guarantee is: no stored value is released without a user approval that names the secrets. The guarantee does not say who asked, what the receiving program will do, or that a released value stays private.
+The threat is a malicious process that runs as the user. The guarantee is: no stored value is released without a user approval, and the dialog on the Mac names the secrets. The guarantee does not say who asked, what the receiving program will do, or that a released value stays private.
 
 The data-protection keychain requires the `keychain-access-groups` entitlement. That entitlement must be authorized by a provisioning profile, and a bare executable cannot contain a profile. Prototypes prove this path. `docs/platform-findings.md` records the platform behavior that this design depends on.
 
@@ -45,17 +45,16 @@ Two states need handling:
 - Index present, protected item not found (interrupted `add`, or changed fingerprints): a read fails with status 65, and `rm` treats the missing item as already deleted.
 - Protected item present, index missing (deleted in Keychain Access): `add` finds a duplicate protected item, keeps the new index entry, fails with status 73, and says to run `rm` and add again.
 
-### Explicit access control flags for each policy
+### The standard access control flag for each policy
 
 | Policy | Flags |
 |---|---|
-| default | `.biometryAny`, `.or`, `.devicePasscode` |
-| `--watch` | `.biometryAny`, `.or`, `.devicePasscode`, `.or`, `.companion` |
+| default | `.userPresence` |
 | `--biometry-only` | `.biometryCurrentSet` |
 
-`.userPresence` is not used, because its treatment of Apple Watch is not clear from the SDK headers. `.companion` requires macOS 15, which is the minimum version.
+The default follows the behavior that Apple designs for user presence, including Apple Watch approval and future methods. It works on a Mac with no enrolled fingerprint.
 
-Apple Watch is opt-in, because the watch shows only the Mac name and the app icon, not the secret or operation.
+Rejected: an explicit combination that excludes Apple Watch, with `--watch` to add it. `.biometryAny .or .devicePasscode` cannot be stored without an enrolled fingerprint, so it needed a special case for each hardware state. The cost of the standard flag is that the watch does not show the secret or operation.
 
 ### Approval is bound to the item's access control
 askkey creates one `LAContext` with no reuse duration, builds an access control with the flags of the strictest policy among the named secrets, and calls `evaluateAccessControl` on it. It then reads every item with that context while further interaction is disallowed, so a second dialog cannot occur. The context is invalidated after the reads, or after 60 seconds without an answer.
@@ -96,7 +95,7 @@ A string literal avoids resource lookup through the symlink.
 - [A published build with a flaw cannot be revoked] -> The only remedy is a new access group and a migration of items. Review security code again before the first release.
 - [A process with Accessibility permission that knows the password types it into the dialog] -> Not tested. Assume that it is possible, and document it. `--biometry-only` has no password.
 - [The system cuts long dialog text] -> Measure the limit before writing the text construction.
-- [The user approves without reading] -> One dialog for each invocation keeps the number of dialogs low. Watch approval increases this risk, so it is opt-in for each secret.
+- [The user approves without reading] -> One dialog for each invocation keeps the number of dialogs low. Watch approval increases this risk, because the watch shows no details. The README states this, and `--biometry-only` excludes the watch.
 - [A biometry-only secret becomes unreadable] -> The `add` help text states this.
 - [Keychain Access can possibly show or delete items] -> Record the behavior in the first task group.
 

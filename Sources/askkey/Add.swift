@@ -16,9 +16,6 @@ struct Add: ParsableCommand {
     @Argument(help: "The name of the secret.")
     var name: String
 
-    @Flag(help: "Also accept Apple Watch. The watch does not show the secret or the operation that you approve.")
-    var watch = false
-
     @Flag(help: "Accept only the fingerprints enrolled now. The secret becomes unreadable if they change.")
     var biometryOnly = false
 
@@ -27,7 +24,7 @@ struct Add: ParsableCommand {
 
     func run() throws {
         let name = try SecretName(name)
-        let policy = try Policy(watch: watch, biometryOnly: biometryOnly)
+        let policy = biometryOnly ? Policy.biometryOnly : .standard
         if replace && policy != .standard {
             throw AskKeyError(.invalidInput, "--replace keeps the policy and takes no policy option")
         }

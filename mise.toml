@@ -4,6 +4,8 @@ ASKKEY_RELEASE_ID = "com.natesilva.askkey"
 ASKKEY_DEV_ID = "com.natesilva.askkey.dev"
 ASKKEY_DEV_PROFILE = "profiles/askkey_dev.provisionprofile"
 ASKKEY_DEV_IDENTITY = "Apple Development"
+ASKKEY_RELEASE_PROFILE = "profiles/askkey_release.provisionprofile"
+ASKKEY_RELEASE_IDENTITY = "Developer ID Application"
 
 [tasks.test]
 description = "Run unit tests"
@@ -17,3 +19,12 @@ run = "scripts/bundle.sh dev"
 description = "Install the development build"
 depends = ["build:dev"]
 run = "scripts/install.sh dev"
+
+[tasks."build:release"]
+description = "Assemble and sign build/askkey.app with Developer ID"
+run = "scripts/bundle.sh release"
+
+[tasks."install:release"]
+description = "Install the release build"
+depends = ["build:release"]
+run = "scripts/install.sh release"

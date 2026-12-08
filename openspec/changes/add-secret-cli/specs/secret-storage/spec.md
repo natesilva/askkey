@@ -21,18 +21,22 @@ Each secret SHALL be stored so that macOS itself requires user presence before i
 - **THEN** askkey fails with status 69 and stores nothing
 
 ### Requirement: Protection policy for each secret
-A secret SHALL have one policy. The default accepts Touch ID or the login password. `--watch` also accepts Apple Watch. `--biometry-only` accepts only biometry that was enrolled when the secret was added. The two options are mutually exclusive.
+A secret SHALL have one policy. The default accepts what the standard macOS user presence check accepts: Touch ID, the login password, or Apple Watch if the user enabled it. `--biometry-only` accepts only biometry that was enrolled when the secret was added.
 
 #### Scenario: Default policy without Touch ID
 - **WHEN** the user reads a default secret and Touch ID is not available
 - **THEN** the dialog accepts the login password
 
-#### Scenario: Secret that allows the watch
-- **WHEN** the user has enabled Apple Watch approval in macOS and reads a `--watch` secret
+#### Scenario: Default policy on a Mac with no enrolled fingerprint
+- **WHEN** the user adds a default secret on a Mac with no enrolled fingerprint
+- **THEN** askkey stores it
+
+#### Scenario: Default policy with Apple Watch
+- **WHEN** the user has enabled Apple Watch approval in macOS and reads a default secret
 - **THEN** the watch can approve
 
-#### Scenario: Secret that does not allow the watch
-- **WHEN** the user reads a default or `--biometry-only` secret
+#### Scenario: Biometry-only secret and Apple Watch
+- **WHEN** the user reads a `--biometry-only` secret
 - **THEN** the watch cannot approve
 
 #### Scenario: Biometry-only secret without Touch ID
@@ -42,13 +46,6 @@ A secret SHALL have one policy. The default accepts Touch ID or the login passwo
 #### Scenario: Enrolled fingerprints change
 - **WHEN** the user reads a biometry-only secret after the enrolled fingerprints changed
 - **THEN** askkey fails with status 65 and says to delete and add the secret again
-
-### Requirement: Watch limitation is stated
-Help text for `add` SHALL say that an Apple Watch approval does not show the secret or the operation.
-
-#### Scenario: Watch option help
-- **WHEN** the user runs `askkey add --help`
-- **THEN** the text for `--watch` states the limitation
 
 ### Requirement: Adding a secret
 `askkey add NAME` SHALL read the value from a hidden terminal prompt, or from standard input when it is not a terminal. It MUST NOT accept the value as a command-line argument. One trailing newline is removed. An empty value is rejected with status 64.
@@ -94,7 +91,7 @@ A replaced secret SHALL keep its policy. `--replace` MUST NOT be combined with a
 - **THEN** the new value is also biometry-only
 
 #### Scenario: Replace with a policy option
-- **WHEN** the user runs `askkey add --replace --watch token`
+- **WHEN** the user runs `askkey add --replace --biometry-only token`
 - **THEN** askkey fails with status 64 and nothing changes
 
 ### Requirement: Listing secrets

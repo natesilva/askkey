@@ -3,12 +3,14 @@ set -euo pipefail
 
 cd ${0:A:h:h}
 
-if [[ ${1:-} != dev ]]; then
-  echo "usage: install.sh dev" >&2
-  exit 64
-fi
-
-name=askkey-dev
+case ${1:-} in
+  dev) name=askkey-dev ;;
+  release) name=askkey ;;
+  *)
+    echo "usage: install.sh dev|release" >&2
+    exit 64
+    ;;
+esac
 apps=$HOME/Applications
 bin=$HOME/.local/bin
 

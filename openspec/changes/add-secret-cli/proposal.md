@@ -10,9 +10,8 @@ The protection applies to the stored value. After a release, the caller or child
 
 - Add `askkey`, a signed command-line tool that stores secrets in the macOS data-protection keychain, where macOS enforces user presence for each item.
 - Add the commands `add`, `get`, `exec`, `list`, and `rm`.
-- Offer three protection policies for each secret:
-  - default: Touch ID or login password
-  - `--watch`: also Apple Watch, which does not show what is approved
+- Offer two protection policies for each secret:
+  - default: the standard macOS user presence check (Touch ID, login password, or Apple Watch if enabled)
   - `--biometry-only`: the fingerprints enrolled when the secret was added
 - Show one approval dialog for each invocation. The dialog names every secret and the operation.
 - Add `askkey --skill`, which prints usage guidance for AI agents.

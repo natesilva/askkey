@@ -41,20 +41,20 @@ Each secret has one policy, which you select when you add it.
 
 | Option | What can approve |
 |---|---|
-| none (default) | Touch ID or your login password |
-| `--watch` | Touch ID, your login password, or Apple Watch |
+| none (default) | what macOS normally accepts: Touch ID, your login password, or Apple Watch if you enabled it |
 | `--biometry-only` | only the fingerprints that were enrolled when you added the secret |
 
-- **`--watch`:** the watch shows the name of your Mac and the askkey icon. It does not show which secret or operation you approve.
+- **Apple Watch:** the watch shows the name of your Mac and the askkey icon. It does not show which secret or operation you approve. If you did not expect a request, do not approve it.
 - **`--biometry-only`:** if you add or remove a fingerprint, the secret is permanently unreadable. Keep another copy. It also cannot be read with the lid closed unless you have a Touch ID keyboard.
 
 `add --replace` keeps the policy. To change the policy, delete the secret and add it again. Deleting a `--biometry-only` secret needs any enrolled fingerprint.
 
 ## What askkey does not protect
 
-askkey guarantees one thing: **no stored value is released without an approval that names the secrets.**
+askkey guarantees one thing: **no stored value is released without your approval.** The dialog on your Mac names the secrets.
 
 - **Read each dialog.** Any process can run askkey and hope that you approve. Cancel a dialog that you do not expect.
+- **A watch approval is blind.** A process can ask while you are away from the screen. Use `--biometry-only` for a secret that must be approved at the Mac with a fingerprint.
 - **The caller is not identified.** A dialog does not say which process asked. A request that arrives over SSH appears on the screen of your Mac and looks the same as a local request.
 - **A released value is not protected.** The program that receives it can keep or send it. While an `exec` program runs, other processes of your user can possibly read its environment.
 - **The program is not verified.** The caller of `exec` controls the environment, the working directory, and the configuration of the program, and can change files in locations that your user can write. For example, a changed `GH_HOST` sends a token elsewhere, and the dialog looks the same. askkey removes only `DYLD_` variables.
@@ -110,6 +110,10 @@ ASKKEY_DEV_ID = "com.example.askkey.dev"
 | `ASKKEY_DEV_ID` | identifier of the development build |
 | `ASKKEY_DEV_PROFILE` | path of the development provisioning profile |
 | `ASKKEY_DEV_IDENTITY` | signing certificate for the development build |
+| `ASKKEY_RELEASE_PROFILE` | path of the Developer ID provisioning profile |
+| `ASKKEY_RELEASE_IDENTITY` | signing certificate for the release build |
+
+For a release build, also create an App ID for `ASKKEY_RELEASE_ID` and a "Developer ID" profile for it, saved as `profiles/askkey_release.provisionprofile`.
 
 ## Build and install
 
@@ -124,3 +128,12 @@ mise run install:dev
 ```sh
 askkey-dev --help
 ```
+
+The release build installs as `askkey`, with its own secrets:
+
+```sh
+mise run install:release
+askkey --help
+```
+
+The release build is not notarized yet, so use it only on Macs where you build or copy it yourself.

@@ -45,7 +45,7 @@ public struct DataProtectionKeychain: Keychain {
             return [:]
         }
         guard status == errSecSuccess, let items = result as? [[String: Any]] else {
-            throw failure("cannot read the secret index", status)
+            throw Self.failure("cannot read the secret index", status)
         }
 
         var index: [SecretName: Policy] = [:]
@@ -65,7 +65,7 @@ public struct DataProtectionKeychain: Keychain {
     public func deleteIndex(_ name: SecretName) throws {
         let status = SecItemDelete(query(service: indexService, name: name) as CFDictionary)
         guard status == errSecSuccess || status == errSecItemNotFound else {
-            throw failure("cannot delete the index entry", status)
+            throw Self.failure("cannot delete the index entry", status)
         }
     }
 
@@ -89,7 +89,7 @@ public struct DataProtectionKeychain: Keychain {
             return nil
         }
         guard status == errSecSuccess, let data = result as? Data else {
-            throw failure("cannot read '\(name)'", status)
+            throw Self.failure("cannot read '\(name)'", status)
         }
         return data
     }
@@ -97,7 +97,7 @@ public struct DataProtectionKeychain: Keychain {
     public func deleteProtected(_ name: SecretName) throws {
         let status = SecItemDelete(query(service: service, name: name) as CFDictionary)
         guard status == errSecSuccess || status == errSecItemNotFound else {
-            throw failure("cannot delete '\(name)'", status)
+            throw Self.failure("cannot delete '\(name)'", status)
         }
     }
 
@@ -117,12 +117,16 @@ public struct DataProtectionKeychain: Keychain {
         switch status {
         case errSecSuccess: return .added
         case errSecDuplicateItem: return .duplicate
-        default: throw failure("cannot store the item", status)
+        default: throw Self.failure("cannot store the item", status)
         }
     }
 
-    private func failure(_ action: String, _ status: OSStatus) -> AskKeyError {
+    static func failure(_ action: String, _ status: OSStatus) -> AskKeyError {
         let reason = SecCopyErrorMessageString(status, nil) as String? ?? "unknown error"
-        return AskKeyError(.other, "\(action): \(reason) (\(status))")
+        let message = "\(action): \(reason) (\(status))"
+        guard status == errSecInteractionNotAllowed else {
+            return AskKeyError(.other, message)
+        }
+        return AskKeyError(.approvalNotPossible, "\(message). Log in to this Mac and unlock the screen")
     }
 }

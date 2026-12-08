@@ -18,10 +18,3 @@ func rejectsEmptyValue(_ input: String) {
         try SecretInput.value(fromTerminal: Data(repeating: UInt8(ascii: "x"), count: 1023))
     }
 }
-
-@Test func choosesPolicyFromOptions() throws {
-    #expect(try Policy(watch: false, biometryOnly: false) == .standard)
-    #expect(try Policy(watch: true, biometryOnly: false) == .watch)
-    #expect(try Policy(watch: false, biometryOnly: true) == .biometryOnly)
-    #expect(throws: AskKeyError.self) { try Policy(watch: true, biometryOnly: true) }
-}

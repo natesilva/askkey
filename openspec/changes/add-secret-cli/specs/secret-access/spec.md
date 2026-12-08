@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Defines how askkey releases a secret to a caller, so that no stored value is released without a user approval that names the secrets.
+Defines how askkey releases a secret to a caller, so that no stored value is released without a user approval, and the dialog on the Mac names the secrets.
 
 ## ADDED Requirements
 
@@ -19,7 +19,7 @@ Every invocation that releases a value SHALL require a new approval. One approva
 
 #### Scenario: Mixed policies
 - **WHEN** one invocation names secrets with different policies
-- **THEN** the single dialog applies the strictest one: biometry-only, then default, then watch
+- **THEN** the single dialog applies the strictest one: biometry-only, then default
 
 ### Requirement: All inputs are checked before the dialog
 askkey SHALL check every secret name, option, and program before it shows a dialog.

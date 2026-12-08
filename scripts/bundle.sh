@@ -3,41 +3,55 @@ set -euo pipefail
 
 cd ${0:A:h:h}
 
-if [[ ${1:-} != dev ]]; then
-  echo "usage: bundle.sh dev" >&2
-  exit 64
-fi
+: ${ASKKEY_TEAM_ID:?} ${ASKKEY_RELEASE_ID:?}
 
-: ${ASKKEY_TEAM_ID:?} ${ASKKEY_RELEASE_ID:?} ${ASKKEY_DEV_ID:?} ${ASKKEY_DEV_PROFILE:?} ${ASKKEY_DEV_IDENTITY:?}
+case ${1:-} in
+  dev)
+    name=askkey-dev
+    : ${ASKKEY_DEV_ID:?} ${ASKKEY_DEV_PROFILE:?} ${ASKKEY_DEV_IDENTITY:?}
+    if [[ ${ASKKEY_DEV_ID:l} == ${ASKKEY_RELEASE_ID:l} ]]; then
+      echo "bundle.sh: a development build must not use the release access group ($ASKKEY_RELEASE_ID)" >&2
+      exit 1
+    fi
+    identifier=$ASKKEY_DEV_ID
+    profile=$ASKKEY_DEV_PROFILE
+    identity=$ASKKEY_DEV_IDENTITY
+    timestamp=--timestamp=none
+    ;;
+  release)
+    name=askkey
+    : ${ASKKEY_RELEASE_PROFILE:?} ${ASKKEY_RELEASE_IDENTITY:?}
+    identifier=$ASKKEY_RELEASE_ID
+    profile=$ASKKEY_RELEASE_PROFILE
+    identity=$ASKKEY_RELEASE_IDENTITY
+    timestamp=--timestamp
+    ;;
+  *)
+    echo "usage: bundle.sh dev|release" >&2
+    exit 64
+    ;;
+esac
 
-if [[ ${ASKKEY_DEV_ID:l} == ${ASKKEY_RELEASE_ID:l} ]]; then
-  echo "bundle.sh: a development build must not use the release access group ($ASKKEY_RELEASE_ID)" >&2
-  exit 1
-fi
-
-name=askkey-dev
 app=build/$name.app
-access_group=$ASKKEY_TEAM_ID.$ASKKEY_DEV_ID
+access_group=$ASKKEY_TEAM_ID.$identifier
 
 swift build -c release --product askkey
 
 rm -rf $app
 mkdir -p $app/Contents/MacOS $app/Contents/Resources
 cp "$(swift build -c release --show-bin-path)/askkey" $app/Contents/MacOS/askkey
-cp $ASKKEY_DEV_PROFILE $app/Contents/embedded.provisionprofile
+cp $profile $app/Contents/embedded.provisionprofile
+cp Resources/AppIcon.icns $app/Contents/Resources/
 
 plist=$app/Contents/Info.plist
 plutil -create xml1 $plist
-plutil -insert CFBundleIdentifier -string $ASKKEY_DEV_ID $plist
+plutil -insert CFBundleIdentifier -string $identifier $plist
 plutil -insert CFBundleName -string $name $plist
 plutil -insert CFBundleExecutable -string askkey $plist
+plutil -insert CFBundleIconFile -string AppIcon $plist
 plutil -insert CFBundlePackageType -string APPL $plist
 plutil -insert LSMinimumSystemVersion -string 15.0 $plist
 plutil -insert LSUIElement -bool true $plist
-if [[ -f Resources/AppIcon.icns ]]; then
-  cp Resources/AppIcon.icns $app/Contents/Resources/
-  plutil -insert CFBundleIconFile -string AppIcon $plist
-fi
 
 entitlements=build/$name.entitlements
 plutil -create xml1 $entitlements
@@ -45,6 +59,6 @@ plutil -insert 'com\.apple\.application-identifier' -string $access_group $entit
 plutil -insert 'com\.apple\.developer\.team-identifier' -string $ASKKEY_TEAM_ID $entitlements
 plutil -insert keychain-access-groups -json "[\"$access_group\"]" $entitlements
 
-codesign --force --options runtime --timestamp=none \
-  --sign "$ASKKEY_DEV_IDENTITY" --entitlements $entitlements $app
+codesign --force --options runtime $timestamp \
+  --sign "$identity" --entitlements $entitlements $app
 codesign --verify --strict $app

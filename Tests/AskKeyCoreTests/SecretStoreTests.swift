@@ -77,10 +77,10 @@ private func status(of body: () throws -> Void) -> AskKeyError.Status? {
     let keychain = FakeKeychain()
     let name = try SecretName("token")
 
-    try SecretStore(keychain: keychain).add(name, value: value, policy: .watch)
+    try SecretStore(keychain: keychain).add(name, value: value, policy: .biometryOnly)
 
     #expect(keychain.operations == ["addIndex", "addProtected"])
-    #expect(keychain.entries == [name: .watch])
+    #expect(keychain.entries == [name: .biometryOnly])
     #expect(keychain.values == [name: value])
 }
 
@@ -90,7 +90,7 @@ private func status(of body: () throws -> Void) -> AskKeyError.Status? {
     let name = try SecretName("token")
     try store.add(name, value: value, policy: .standard)
 
-    #expect(status { try store.add(name, value: Data("other".utf8), policy: .watch) } == .nameExists)
+    #expect(status { try store.add(name, value: Data("other".utf8), policy: .biometryOnly) } == .nameExists)
     #expect(keychain.entries == [name: .standard])
     #expect(keychain.values == [name: value])
 }
@@ -134,13 +134,13 @@ private func status(of body: () throws -> Void) -> AskKeyError.Status? {
 
 @Test func listIsSortedByName() throws {
     let keychain = FakeKeychain()
-    keychain.entries = [try SecretName("b"): .watch, try SecretName("a"): .standard]
+    keychain.entries = [try SecretName("b"): .biometryOnly, try SecretName("a"): .standard]
 
     #expect(try SecretStore(keychain: keychain).list().map(\.name.description) == ["a", "b"])
 }
 
 @Test func releaseAsksOnceWithTheStrictestPolicy() throws {
-    let keychain = try stored([("a", .watch), ("b", .biometryOnly), ("c", .standard)])
+    let keychain = try stored([("a", .standard), ("b", .biometryOnly), ("c", .standard)])
     let approver = FakeApprover()
     let names = try ["a", "b", "c"].map { try SecretName($0) }
 
@@ -149,17 +149,6 @@ private func status(of body: () throws -> Void) -> AskKeyError.Status? {
 
     #expect(values.count == 3)
     #expect(approver.requests.map(\.requirement) == [.policy(.biometryOnly)])
-}
-
-@Test func defaultPolicyIsStricterThanWatch() throws {
-    let keychain = try stored([("a", .watch), ("b", .standard)])
-    let approver = FakeApprover()
-    let names = try ["a", "b"].map { try SecretName($0) }
-
-    _ = try SecretStore(keychain: keychain, approver: approver)
-        .release(.exec(names, program: "/bin/ls", arguments: []))
-
-    #expect(approver.requests.map(\.requirement) == [.policy(.standard)])
 }
 
 @Test func unknownNameFailsBeforeApproval() throws {
@@ -193,19 +182,19 @@ private func status(of body: () throws -> Void) -> AskKeyError.Status? {
 }
 
 @Test func replaceKeepsThePolicy() throws {
-    let keychain = try stored([("token", .watch)])
+    let keychain = try stored([("token", .biometryOnly)])
     let approver = FakeApprover()
     let name = try SecretName("token")
 
     try SecretStore(keychain: keychain, approver: approver).replace(name, value: value)
 
-    #expect(approver.requests.map(\.requirement) == [.policy(.watch)])
+    #expect(approver.requests.map(\.requirement) == [.policy(.biometryOnly)])
     #expect(keychain.operations == ["deleteProtected", "addProtected"])
-    #expect(keychain.entries == [name: .watch])
+    #expect(keychain.entries == [name: .biometryOnly])
     #expect(keychain.values == [name: value])
 }
 
-@Test(arguments: [(Policy.biometryOnly, Requirement.anyBiometry), (.watch, .policy(.watch))])
+@Test(arguments: [(Policy.biometryOnly, Requirement.anyBiometry), (.standard, .policy(.standard))])
 func removeDeletesTheProtectedItemFirst(_ policy: Policy, _ requirement: Requirement) throws {
     let keychain = try stored([("token", policy)])
     let approver = FakeApprover()
@@ -215,4 +204,9 @@ func removeDeletesTheProtectedItemFirst(_ policy: Policy, _ requirement: Require
     #expect(approver.requests.map(\.requirement) == [requirement])
     #expect(keychain.operations == ["deleteProtected", "deleteIndex"])
     #expect(keychain.entries.isEmpty)
+}
+
+@Test func lockedKeychainMeansApprovalIsNotPossible() {
+    #expect(DataProtectionKeychain.failure("x", errSecInteractionNotAllowed).status == .approvalNotPossible)
+    #expect(DataProtectionKeychain.failure("x", errSecAuthFailed).status == .other)
 }
