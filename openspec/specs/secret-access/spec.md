@@ -29,7 +29,7 @@ askkey SHALL check every secret name, option, and program before it shows a dial
 - **THEN** askkey fails with status 66 without a dialog
 
 ### Requirement: The dialog describes the access
-The dialog SHALL show, in this order: the operation, every secret name, and for `exec` the absolute program path and then the arguments. Only arguments are shortened, with a mark that says so. Bytes outside printable ASCII MUST be escaped.
+The dialog SHALL show, in this order: the operation, every secret name, and for `exec` the absolute program path and then the arguments. Only arguments are shortened, with a mark that says so. Bytes outside printable ASCII, and each space that follows a space, MUST be escaped. A program path with a `.` or `..` component MUST be resolved to its physical path first.
 
 #### Scenario: Exec dialog
 - **WHEN** the user runs `askkey exec --env GH_TOKEN=github-token -- gh pr create`
@@ -50,6 +50,14 @@ The dialog SHALL show, in this order: the operation, every secret name, and for 
 #### Scenario: Direction override in an argument
 - **WHEN** an argument contains a Unicode direction override character
 - **THEN** the dialog shows it escaped
+
+#### Scenario: Run of spaces in an argument
+- **WHEN** an argument contains several spaces in a row
+- **THEN** the dialog shows the first space and each further one as an escape
+
+#### Scenario: Path with parent components
+- **WHEN** the command is `/usr/bin/../../bin/ls`
+- **THEN** the dialog shows `/bin/ls`, and askkey runs that path
 
 ### Requirement: askkey is recognizable
 The app SHALL have its own icon, which the system shows in the approval dialog and on Apple Watch.
@@ -122,3 +130,10 @@ Development and prototype builds MUST NOT be signed with the access group of the
 #### Scenario: Wrong build settings
 - **WHEN** a development build is configured with the release access group
 - **THEN** the build fails
+
+### Requirement: Builds are identifiable
+`askkey --version` SHALL print the version, and the app bundle SHALL carry the same version.
+
+#### Scenario: Version
+- **WHEN** the user runs `askkey --version`
+- **THEN** askkey prints the version without a dialog

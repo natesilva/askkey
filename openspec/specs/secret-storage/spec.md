@@ -56,7 +56,7 @@ A secret SHALL have one policy. The default accepts what the standard macOS user
 
 #### Scenario: Name already exists
 - **WHEN** the user adds a name that exists, without `--replace`
-- **THEN** askkey fails with status 73 and the stored value does not change
+- **THEN** askkey fails with status 73, states the policy of the existing secret, says to delete it if the user did not add it, and the stored value does not change
 
 ### Requirement: Secret names are exact and unambiguous
 A name SHALL contain 1 to 128 characters from ASCII letters, digits, `.`, `_`, `/`, and `-`, and MUST NOT start with `-`. Every command MUST match a name exactly. No name or omitted name matches more than one secret.
@@ -81,7 +81,7 @@ Help text for `add` SHALL say that any process can see secret names, so a name m
 
 #### Scenario: Deletion after fingerprints changed
 - **WHEN** the user deletes an unreadable biometry-only secret and approves with an enrolled fingerprint
-- **THEN** the secret is deleted
+- **THEN** askkey no longer lists the name, although macOS can keep the old, unreadable item
 
 ### Requirement: Replacement keeps the policy
 A replaced secret SHALL keep its policy. `--replace` MUST NOT be combined with a policy option, and it requires an existing name.
@@ -107,3 +107,10 @@ A secret whose value was not completely stored or removed SHALL still be listed 
 #### Scenario: Interrupted add
 - **WHEN** an `add` is interrupted before the value is stored, and the user runs `askkey get` for the name
 - **THEN** askkey fails with status 65, and `askkey rm` removes the name
+
+### Requirement: An unrecognized entry affects only itself
+A secret whose stored policy askkey does not recognize SHALL be listed as `unknown` and SHALL be deletable with the approval of the default policy. Reading or replacing it MUST fail with status 65. Other secrets MUST NOT be affected.
+
+#### Scenario: One unrecognized entry
+- **WHEN** one entry has an unrecognized policy and the user reads a different secret
+- **THEN** the read works as usual
