@@ -38,7 +38,7 @@ All prototypes use the `.spike` identifier and access group, except the second p
 
 ## 5. Agent guidance
 
-- [ ] 5.1 Implement `--skill` and the help text pointer; verify a test checks the frontmatter, each required instruction, and that no store access occurs
+- [x] 5.1 Implement `--skill` and the help text pointer; verify a test checks the frontmatter, each required instruction, and that no store access occurs
 
 ## 6. Release build and integration checks
 

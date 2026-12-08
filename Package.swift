@@ -16,6 +16,6 @@ let package = Package(
                 .product(name: "ArgumentParser", package: "swift-argument-parser"),
             ]
         ),
-        .testTarget(name: "AskKeyCoreTests", dependencies: ["AskKeyCore"]),
+        .testTarget(name: "AskKeyCoreTests", dependencies: ["AskKeyCore", "askkey"]),
     ]
 )

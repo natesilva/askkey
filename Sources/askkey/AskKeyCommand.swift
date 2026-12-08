@@ -7,8 +7,19 @@ struct AskKeyCommand: ParsableCommand {
     static let configuration = CommandConfiguration(
         commandName: "askkey",
         abstract: "Keychain secrets that macOS releases only after you approve.",
+        discussion: "AI agents: run 'askkey --skill' and follow it before you use any other command.",
         subcommands: [Add.self, Get.self, Exec.self, List.self, Remove.self]
     )
+
+    @Flag(help: "Print instructions for AI agents, as a SKILL.md document.")
+    var skill = false
+
+    func run() throws {
+        guard skill else {
+            throw CleanExit.helpRequest(self)
+        }
+        print(Skill.document, terminator: "")
+    }
 
     static func main() {
         do {

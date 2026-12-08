@@ -24,6 +24,17 @@ A name has 1 to 128 ASCII letters, digits, `.`, `_`, `/`, or `-`, and does not s
 
 If you like a shorter command, add `alias ak=askkey` to your shell configuration.
 
+## AI agents
+
+`askkey --skill` prints instructions for AI agents as a `SKILL.md` document. For Claude Code:
+
+```sh
+mkdir -p ~/.claude/skills/askkey
+askkey --skill > ~/.claude/skills/askkey/SKILL.md
+```
+
+The instructions help a cooperative agent. They do not add protection.
+
 ## Policies
 
 Each secret has one policy, which you select when you add it.
