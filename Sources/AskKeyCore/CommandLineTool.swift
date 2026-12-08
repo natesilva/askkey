@@ -1,13 +1,6 @@
 import Foundation
 
 public struct CommandLineTool {
-    public enum LinkState: Equatable, Sendable {
-        case missing
-        case installed
-        case stale
-        case foreign
-    }
-
     public struct Link: Equatable, Sendable {
         public let name: String
         public let path: String
@@ -20,8 +13,7 @@ public struct CommandLineTool {
     }
 
     static let names = ["askkey", "ak"]
-    private static let programInApp = "/askkey.app/Contents/MacOS/askkey"
-    private static let systemProgram = "/Applications" + programInApp
+    private static let systemProgram = InstalledApp.systemDirectory + InstalledApp.programPath
     private static let systemDirectory = "/usr/local/bin"
 
     public let directory: String
@@ -44,13 +36,12 @@ public struct CommandLineTool {
             let path = "\(directory)/\(name)"
             return Link(name: name, path: path, state: Self.state(of: path, program: program))
         }
+        let app = InstalledApp(program: program, home: home)
         obstacle =
-            if program != Self.systemProgram && program != home + "/Applications" + Self.programInApp {
-                .appNotInApplications
-            } else if userDirectory == nil && program != Self.systemProgram {
-                .administratorNeedsSystemApplications
+            if let app {
+                userDirectory == nil && !app.isForAllUsers ? .administratorNeedsSystemApplications : nil
             } else {
-                nil
+                .appNotInApplications
             }
     }
 
@@ -85,11 +76,7 @@ public struct CommandLineTool {
     }
 
     private static func state(of path: String, program: String) -> LinkState {
-        let files = FileManager.default
-        if let destination = try? files.destinationOfSymbolicLink(atPath: path) {
-            if destination == program { return .installed }
-            return destination.hasSuffix(programInApp) ? .stale : .foreign
-        }
-        return files.fileExists(atPath: path) ? .foreign : .missing
+        let destination = try? FileManager.default.destinationOfSymbolicLink(atPath: path)
+        return LinkState(path: path, pathInApp: InstalledApp.programPath, isCurrent: destination == program)
     }
 }

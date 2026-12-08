@@ -26,12 +26,15 @@ If you like a shorter command, add `alias ak=askkey` to your shell configuration
 
 ## AI agents
 
-`askkey --skill` prints instructions for AI agents as a `SKILL.md` document. For Claude Code:
+askkey has a skill with instructions for AI agents. To install it, open askkey from an Applications folder, select your agents, and click **Install Agent Skill**.
 
-```sh
-mkdir -p ~/.claude/skills/askkey
-askkey --skill > ~/.claude/skills/askkey/SKILL.md
-```
+| Choice | Link that is created |
+|---|---|
+| Claude Code | `~/.claude/skills/askkey` |
+| Codex, OpenCode, Pi | `~/.agents/skills/askkey` |
+| Hermes Agent | `~/.hermes/skills/askkey` |
+
+The link points into the app, so an app update also updates the skill. For other agents, `askkey --skill` prints the `SKILL.md` document.
 
 The instructions help a cooperative agent. They do not add protection.
 

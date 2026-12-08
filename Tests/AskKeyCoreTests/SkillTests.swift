@@ -1,13 +1,19 @@
 import ArgumentParser
+import Foundation
 import Testing
 
 @testable import AskKeyCore
 @testable import askkey
 
-private let text = Skill.document.split(whereSeparator: \.isWhitespace).joined(separator: " ")
+private let resources = URL(filePath: #filePath).appending(path: "../../../Resources").standardized
 
-@Test func skillStartsWithFrontmatter() {
-    #expect(Skill.document.hasPrefix("---\nname: askkey\ndescription: "))
+private func document() throws -> String {
+    let bundle = try #require(Bundle(url: resources))
+    return String(decoding: try AgentSkill.document(in: bundle), as: UTF8.self)
+}
+
+@Test func skillStartsWithFrontmatter() throws {
+    #expect(try document().hasPrefix("---\nname: askkey\ndescription: "))
 }
 
 @Test(arguments: [
@@ -22,15 +28,20 @@ private let text = Skill.document.split(whereSeparator: \.isWhitespace).joined(s
     "A status without an `askkey:` message therefore comes from the program",
     "| 77 | the user did not approve | stop and ask the user, do not retry |",
 ])
-func skillContains(_ instruction: String) {
+func skillContains(_ instruction: String) throws {
+    let text = try document().split(whereSeparator: \.isWhitespace).joined(separator: " ")
     #expect(text.contains(instruction))
 }
 
-// The test host has no keychain access group, so opening the store would throw.
+// The test host is not an app bundle. The missing document error shows that --skill got no further than reading it.
 @Test func printingTheSkillDoesNotOpenTheStore() throws {
     var command = try AskKeyCommand.parseAsRoot(["--skill"])
 
-    try command.run()
+    #expect {
+        try command.run()
+    } throws: {
+        ($0 as? AskKeyError)?.message.hasPrefix("the skill document is missing") == true
+    }
 }
 
 @Test func helpPointsAgentsToTheSkill() {

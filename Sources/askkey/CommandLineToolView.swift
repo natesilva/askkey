@@ -6,7 +6,7 @@ struct CommandLineToolView: View {
     @State private var failure: String?
 
     var body: some View {
-        VStack(spacing: 10) {
+        WindowSection(title: "Command Line Tool") {
             if let tool {
                 content(for: tool)
             } else {
@@ -24,11 +24,10 @@ struct CommandLineToolView: View {
         let foreign = tool.links.filter { $0.state == .foreign }.map(\.name)
         if !installed.isEmpty && installed.count + foreign.count == tool.links.count {
             Label {
-                Text("Command Line Tool installed")
+                Text("Installed")
             } icon: {
                 Image(systemName: "checkmark.circle.fill").foregroundStyle(.green)
             }
-            .font(.headline)
             caption(Text("Type \(installed.formatted(.list(type: .or))) in a terminal."))
             Text("This app does not need to be open for askkey to work.")
                 .font(.footnote)
@@ -37,9 +36,9 @@ struct CommandLineToolView: View {
         } else if let obstacle = tool.obstacle {
             switch obstacle {
             case .appNotInApplications:
-                Text("To install the Command Line Tool, move askkey.app to the Applications folder and open it again.")
+                Text("To install the Command Line Tool, move askkey to the Applications folder and open it again.")
             case .administratorNeedsSystemApplications:
-                Text("Your PATH has no ~/.local/bin or ~/bin. To install in /usr/local/bin, move askkey.app to /Applications and open it again.")
+                Text("Your PATH has no ~/.local/bin or ~/bin. To install in /usr/local/bin, move askkey to /Applications and open it again.")
             }
         } else if !tool.installable.isEmpty {
             Button("Install Command Line Tool") { install(tool) }

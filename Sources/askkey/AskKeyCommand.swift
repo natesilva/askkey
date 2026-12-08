@@ -18,7 +18,7 @@ struct AskKeyCommand: ParsableCommand {
         guard skill else {
             throw CleanExit.helpRequest(self)
         }
-        print(Skill.document, terminator: "")
+        FileHandle.standardOutput.write(try AgentSkill.document())
     }
 
     static func main() {

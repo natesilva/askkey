@@ -44,7 +44,7 @@ mkdir -p $app/Contents/MacOS $app/Contents/Resources
 cp "$(swift build -c release $architectures --show-bin-path)/askkey" $app/Contents/MacOS/askkey
 version=$($app/Contents/MacOS/askkey --version)
 cp $profile $app/Contents/embedded.provisionprofile
-cp -R Resources/AppIcon.icns Resources/en.lproj $app/Contents/Resources/
+cp -R Resources/AppIcon.icns Resources/en.lproj Resources/skills $app/Contents/Resources/
 
 plist=$app/Contents/Info.plist
 plutil -create xml1 $plist

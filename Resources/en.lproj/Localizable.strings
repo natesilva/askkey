@@ -12,10 +12,10 @@
 /* Window */
 "Keychain secrets that are released only when you approve." = "Keychain secrets that are released only when you approve.";
 "Reading your shell's PATH…" = "Reading your shell's PATH…";
-"Command Line Tool installed" = "Command Line Tool installed";
+"Command Line Tool" = "Command Line Tool";
 "Type %@ in a terminal." = "Type %@ in a terminal.";
-"To install the Command Line Tool, move askkey.app to the Applications folder and open it again." = "To install the Command Line Tool, move askkey.app to the Applications folder and open it again.";
-"Your PATH has no ~/.local/bin or ~/bin. To install in /usr/local/bin, move askkey.app to /Applications and open it again." = "Your PATH has no ~/.local/bin or ~/bin. To install in /usr/local/bin, move askkey.app to /Applications and open it again.";
+"To install the Command Line Tool, move askkey to the Applications folder and open it again." = "To install the Command Line Tool, move askkey to the Applications folder and open it again.";
+"Your PATH has no ~/.local/bin or ~/bin. To install in /usr/local/bin, move askkey to /Applications and open it again." = "Your PATH has no ~/.local/bin or ~/bin. To install in /usr/local/bin, move askkey to /Applications and open it again.";
 "Install Command Line Tool" = "Install Command Line Tool";
 "Adds %@ to %@." = "Adds %@ to %@.";
 "macOS will ask for an administrator password." = "macOS will ask for an administrator password.";
@@ -24,3 +24,9 @@
 "This app does not need to be open for askkey to work." = "This app does not need to be open for askkey to work.";
 "About askkey" = "About askkey";
 "Copyright © 2026 %@" = "Copyright © 2026 %@";
+"Agent Skill" = "Agent Skill";
+"Please move askkey to the Applications folder to install agent skills." = "Please move askkey to the Applications folder to install agent skills.";
+"Install Agent Skill" = "Install Agent Skill";
+"Installed" = "Installed";
+"Links to another copy of askkey" = "Links to another copy of askkey";
+"%@ already exists and is not changed." = "%@ already exists and is not changed.";

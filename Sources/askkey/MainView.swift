@@ -15,6 +15,8 @@ struct MainView: View {
             }
             Divider()
             CommandLineToolView()
+            Divider()
+            AgentSkillView()
         }
         .multilineTextAlignment(.center)
         .fixedSize(horizontal: false, vertical: true)
