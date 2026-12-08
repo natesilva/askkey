@@ -7,9 +7,11 @@ struct AskKeyApp: App {
 
     var body: some Scene {
         Window("askkey", id: "main") {
-            InstallView()
+            MainView()
         }
+        .windowStyle(.hiddenTitleBar)
         .windowResizability(.contentSize)
+        .defaultPosition(UnitPoint(x: 0.5, y: 1.0 / 3))
     }
 }
 

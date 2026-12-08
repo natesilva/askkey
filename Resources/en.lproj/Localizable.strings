@@ -10,14 +10,15 @@
 "dialog.exec.omitted" = " [%lld more characters not shown]";
 
 /* Window */
-"Command Line Tool" = "Command Line Tool";
+"Keychain secrets that are released only when you approve." = "Keychain secrets that are released only when you approve.";
 "Reading your shell's PATH…" = "Reading your shell's PATH…";
-"To install, move askkey.app to the Applications folder and open it again." = "To install, move askkey.app to the Applications folder and open it again.";
+"Command Line Tool installed" = "Command Line Tool installed";
+"Type %@ in a terminal." = "Type %@ in a terminal.";
+"To install the Command Line Tool, move askkey.app to the Applications folder and open it again." = "To install the Command Line Tool, move askkey.app to the Applications folder and open it again.";
 "Your PATH has no ~/.local/bin or ~/bin. To install in /usr/local/bin, move askkey.app to /Applications and open it again." = "Your PATH has no ~/.local/bin or ~/bin. To install in /usr/local/bin, move askkey.app to /Applications and open it again.";
-"Your PATH has no ~/.local/bin or ~/bin, so macOS will ask for an administrator password." = "Your PATH has no ~/.local/bin or ~/bin, so macOS will ask for an administrator password.";
 "Install Command Line Tool" = "Install Command Line Tool";
-"not installed" = "not installed";
-"installed" = "installed";
-"points to another copy of askkey" = "points to another copy of askkey";
-"used by another program, not changed" = "used by another program, not changed";
+"Adds %@ to %@." = "Adds %@ to %@.";
+"macOS will ask for an administrator password." = "macOS will ask for an administrator password.";
+"%@ is used by another program and is not changed." = "%@ is used by another program and is not changed.";
 "installation failed" = "installation failed";
+"This app does not need to be open for askkey to work." = "This app does not need to be open for askkey to work.";
