@@ -1,0 +1,19 @@
+[env]
+ASKKEY_TEAM_ID = "K3E5T8BDA7"
+ASKKEY_RELEASE_ID = "com.natesilva.askkey"
+ASKKEY_DEV_ID = "com.natesilva.askkey.dev"
+ASKKEY_DEV_PROFILE = "profiles/askkey_dev.provisionprofile"
+ASKKEY_DEV_IDENTITY = "Apple Development"
+
+[tasks.test]
+description = "Run unit tests"
+run = "swift test"
+
+[tasks."build:dev"]
+description = "Assemble and sign build/askkey-dev.app"
+run = "scripts/bundle.sh dev"
+
+[tasks."install:dev"]
+description = "Install the development build"
+depends = ["build:dev"]
+run = "scripts/install.sh dev"

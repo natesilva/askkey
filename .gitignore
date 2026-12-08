@@ -1,0 +1,6 @@
+.DS_Store
+.build/
+build/
+profiles/
+*.provisionprofile
+mise.local.toml

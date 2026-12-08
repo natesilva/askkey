@@ -1,0 +1,42 @@
+# Spec Delta
+
+## Purpose
+
+Gives AI agents the instructions that they need to use askkey safely, from the installed tool itself.
+
+## ADDED Requirements
+
+### Requirement: The tool prints an agent skill
+`askkey --skill` SHALL write a complete `SKILL.md` document, with `name` and `description` frontmatter, to standard output. It MUST NOT access any secret or show a dialog.
+
+#### Scenario: Print the skill
+- **WHEN** an agent runs `askkey --skill`
+- **THEN** it receives the document and the exit status is 0
+
+### Requirement: Help text points to the skill
+`askkey --help` SHALL tell AI agents to run `askkey --skill` before other use.
+
+#### Scenario: Help
+- **WHEN** an agent runs `askkey --help`
+- **THEN** the output names `--skill`
+
+### Requirement: Skill content for safe use
+The skill SHALL instruct an agent to prefer `exec` over `get`, keep values out of its output and files, state the exact command and secret names to the user before a dialog, stop after a refusal or time limit without a retry, and never seek another way to obtain a secret.
+
+#### Scenario: Before a dialog
+- **WHEN** an agent reads the skill
+- **THEN** it finds that it must tell the user the command and secret names first
+
+### Requirement: Skill content about limits
+The skill SHALL say that `exec` keeps a value out of the agent transcript and gives no other protection, and that the user must refuse a dialog that they did not expect.
+
+#### Scenario: Limits of exec
+- **WHEN** an agent reads the skill
+- **THEN** it does not find a claim that `exec` protects the value from other programs
+
+### Requirement: Skill content about exit statuses
+The skill SHALL explain askkey's exit statuses, and that after `exec` a status without an `askkey:` message comes from the program.
+
+#### Scenario: Refusal guidance
+- **WHEN** an agent reads the skill
+- **THEN** it finds that status 77 with an `askkey:` message means stop and ask the user
