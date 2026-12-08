@@ -77,3 +77,12 @@ macOS 15.6.1 VM, no enrolled fingerprint:
 - After a fingerprint was added, `get` of a `--biometry-only` secret failed with status 65 and `rm` succeeded (release build).
 - Lid closed on an external display: `get` of a `--biometry-only` secret failed at once with status 69 (`Authentication canceled`) and showed no dialog; `add` succeeded.
 - SSH with no one logged in: every keychain call, also for the index, fails with `-25308`. `list`, `get`, `add`, and `rm` release and store nothing. askkey first exited with status 1; it now exits with status 69, as for a locked screen.
+
+## App window and installation (2026-12-08, macOS 27.2.1)
+
+- An app opened through Launch Services has no arguments and `launchd` as parent. A run from a shell does not.
+- `open` from a terminal passes the terminal's environment to the app. With an empty environment, as from Finder, the app gets `PATH=/usr/bin:/bin:/usr/sbin:/sbin`.
+- The account's `zsh`, started with `-l -i -c`, then returns the full `PATH` in less than 1 second. `fish` is not installed and not tested.
+- `do shell script ... with administrator privileges` through `NSAppleScript` works from a hardened Developer ID app. Cancel returns error -128.
+- With `LSUIElement` set, the window opened behind other windows, also when the app was switched to a normal activation policy at run time (macOS 15.6.1). Without the setting it opens in front.
+- The administrator prompt on macOS 15.6.1 names `askkey` and has the buttons Cancel and OK.

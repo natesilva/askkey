@@ -6,6 +6,7 @@ ASKKEY_DEV_PROFILE = "profiles/askkey_dev.provisionprofile"
 ASKKEY_DEV_IDENTITY = "Apple Development"
 ASKKEY_RELEASE_PROFILE = "profiles/askkey_release.provisionprofile"
 ASKKEY_RELEASE_IDENTITY = "Developer ID Application"
+ASKKEY_NOTARY_PROFILE = "askkey-notary"
 
 [tasks.test]
 description = "Run unit tests"
@@ -28,3 +29,7 @@ run = "scripts/bundle.sh release"
 description = "Install the release build"
 depends = ["build:release"]
 run = "scripts/install.sh release"
+
+[tasks.release]
+description = "Build, notarize, and pack dist/askkey-<version>.zip"
+run = "scripts/release.sh"

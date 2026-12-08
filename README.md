@@ -80,7 +80,21 @@ Messages from askkey start with `askkey:`. After `exec` starts a program, the st
 | 77 | you did not approve |
 | 1 | another failure |
 
-## Requirements
+## Install
+
+1. Unzip `askkey-<version>.zip` and move `askkey.app` to `/Applications`.
+2. Open the app and select **Install Command Line Tool**.
+
+This creates the commands `askkey` and `ak`:
+
+- If `~/.local/bin` or `~/bin` is on your `PATH`, the links go there, without a password.
+- Otherwise they go to `/usr/local/bin`, and macOS asks for an administrator password. The password is needed to write to that folder. It does not make askkey more secure.
+
+To find your `PATH`, the app runs your login shell once, which runs your shell startup files. A name that another program already uses is not changed.
+
+Instead of the links, you can add `/Applications/askkey.app/Contents/MacOS` to your `PATH`.
+
+## Requirements to build from source
 
 - macOS 15 or later
 - Xcode
@@ -137,4 +151,20 @@ mise run install:release
 askkey --help
 ```
 
-The release build is not notarized yet, so use it only on Macs where you build or copy it yourself.
+`install:release` does not notarize, so use that copy only on your own Mac.
+
+## Make a release
+
+Notarization needs credentials once. Create an app-specific password at account.apple.com, then run:
+
+```sh
+xcrun notarytool store-credentials askkey-notary --apple-id YOU@example.com --team-id YOURTEAMID
+```
+
+Then:
+
+```sh
+mise run release
+```
+
+The command runs the tests, builds for Apple silicon and Intel, signs, uploads the app to Apple for notarization, and writes `dist/askkey-<version>.zip`. The Intel version was run only under Rosetta, not on Intel hardware.

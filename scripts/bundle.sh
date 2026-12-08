@@ -17,6 +17,7 @@ case ${1:-} in
     profile=$ASKKEY_DEV_PROFILE
     identity=$ASKKEY_DEV_IDENTITY
     timestamp=--timestamp=none
+    architectures=()
     ;;
   release)
     name=askkey
@@ -25,6 +26,7 @@ case ${1:-} in
     profile=$ASKKEY_RELEASE_PROFILE
     identity=$ASKKEY_RELEASE_IDENTITY
     timestamp=--timestamp
+    architectures=(--arch arm64 --arch x86_64)
     ;;
   *)
     echo "usage: bundle.sh dev|release" >&2
@@ -35,11 +37,11 @@ esac
 app=build/$name.app
 access_group=$ASKKEY_TEAM_ID.$identifier
 
-swift build -c release --product askkey
+swift build -c release $architectures --product askkey
 
 rm -rf $app
 mkdir -p $app/Contents/MacOS $app/Contents/Resources
-cp "$(swift build -c release --show-bin-path)/askkey" $app/Contents/MacOS/askkey
+cp "$(swift build -c release $architectures --show-bin-path)/askkey" $app/Contents/MacOS/askkey
 version=$($app/Contents/MacOS/askkey --version)
 cp $profile $app/Contents/embedded.provisionprofile
 cp Resources/AppIcon.icns $app/Contents/Resources/
@@ -54,7 +56,6 @@ plutil -insert CFBundlePackageType -string APPL $plist
 plutil -insert CFBundleShortVersionString -string $version $plist
 plutil -insert CFBundleVersion -string $version $plist
 plutil -insert LSMinimumSystemVersion -string 15.0 $plist
-plutil -insert LSUIElement -bool true $plist
 
 entitlements=build/$name.entitlements
 plutil -create xml1 $entitlements
