@@ -25,7 +25,7 @@ Not in scope: a command line subcommand, uninstall, agent detection, and custom 
 
 ### Modified Capabilities
 
-None.
+- `agent-guidance`: `askkey --skill` fails if the program is not in an app bundle.
 
 ## Impact
 

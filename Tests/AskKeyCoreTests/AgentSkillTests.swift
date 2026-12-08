@@ -6,16 +6,22 @@ import Testing
 private var files: FileManager { .default }
 
 private struct Home {
+    private let temporary: TemporaryHome
     let path: String
     let source: String
     let skill: AgentSkill
 
     init() throws {
-        path = URL.temporaryDirectory.appending(path: "askkey-\(UUID())").path
+        temporary = try TemporaryHome()
+        path = temporary.path
         source = "\(path)/Applications/askkey.app/Contents/Resources/skills/askkey"
         try files.createDirectory(atPath: source, withIntermediateDirectories: true)
         skill = try #require(
             AgentSkill(program: "\(path)/Applications/askkey.app/Contents/MacOS/askkey", home: path))
+    }
+
+    func remove() {
+        temporary.remove()
     }
 
     func state(_ destination: AgentSkill.Destination) -> LinkState? {
@@ -33,6 +39,7 @@ private struct Home {
 
 @Test func installsOnlyTheSelectedDestinationsAndCreatesFolders() throws {
     let home = try Home()
+    defer { home.remove() }
 
     #expect(home.skill.install([.hermes]).isEmpty)
 
@@ -44,6 +51,7 @@ private struct Home {
 
 @Test func aChainOfLinksToTheSkillIsInstalled() throws {
     let home = try Home()
+    defer { home.remove() }
     _ = home.skill.install([.shared])
     try home.directory(".claude/skills")
     try home.link(".claude/skills/askkey", to: "../../.agents/skills/askkey")
@@ -53,6 +61,7 @@ private struct Home {
 
 @Test func replacesALinkToAnotherCopyOfTheApp() throws {
     let home = try Home()
+    defer { home.remove() }
     try home.directory(".claude/skills")
     try home.link(".claude/skills/askkey", to: "/old/askkey.app/Contents/Resources/skills/askkey")
     #expect(home.state(.claudeCode) == .stale)
@@ -64,6 +73,7 @@ private struct Home {
 
 @Test func keepsOtherFilesFoldersAndLinks() throws {
     let home = try Home()
+    defer { home.remove() }
     try home.directory(".claude/skills/askkey")
     try home.directory(".agents/skills")
     try Data().write(to: URL(filePath: "\(home.path)/.agents/skills/askkey"))
@@ -78,6 +88,7 @@ private struct Home {
 
 @Test func twoSkillsFoldersCanBeTheSameFolder() throws {
     let home = try Home()
+    defer { home.remove() }
     try home.directory(".agents/skills")
     try home.directory(".claude")
     try home.link(".claude/skills", to: "../.agents/skills")
@@ -90,6 +101,7 @@ private struct Home {
 
 @Test func oneFailureDoesNotStopTheOtherDestinations() throws {
     let home = try Home()
+    defer { home.remove() }
     try Data().write(to: URL(filePath: "\(home.path)/.claude"))
 
     let failures = home.skill.install([.claudeCode, .shared])

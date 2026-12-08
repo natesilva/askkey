@@ -14,7 +14,7 @@ public struct CommandLineTool {
 
     static let names = ["askkey", "ak"]
     private static let systemProgram = InstalledApp.systemDirectory + InstalledApp.programPath
-    private static let systemDirectory = "/usr/local/bin"
+    private static let systemLinkDirectory = "/usr/local/bin"
 
     public let directory: String
     public let needsAdministrator: Bool
@@ -27,7 +27,7 @@ public struct CommandLineTool {
             Self.expanded(String($0), home: home)
         }
         let userDirectory = ["\(home)/.local/bin", "\(home)/bin"].first(where: entries.contains)
-        let directory = userDirectory ?? Self.systemDirectory
+        let directory = userDirectory ?? Self.systemLinkDirectory
 
         self.program = program
         self.directory = directory
@@ -65,9 +65,9 @@ public struct CommandLineTool {
     public var administratorCommand: String {
         precondition(needsAdministrator)
         let commands = installable.map {
-            "/bin/ln -sfn \(Self.systemProgram) \(Self.systemDirectory)/\($0.name)"
+            "/bin/ln -sfn \(Self.systemProgram) \(Self.systemLinkDirectory)/\($0.name)"
         }
-        return (["/bin/mkdir -p \(Self.systemDirectory)"] + commands).joined(separator: " && ")
+        return (["/bin/mkdir -p \(Self.systemLinkDirectory)"] + commands).joined(separator: " && ")
     }
 
     private static func expanded(_ entry: String, home: String) -> String {

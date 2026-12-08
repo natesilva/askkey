@@ -6,12 +6,6 @@ import Testing
 
 private let systemProgram = "/Applications/askkey.app/Contents/MacOS/askkey"
 
-private func temporaryHome() throws -> String {
-    let home = FileManager.default.temporaryDirectory.appending(path: "askkey-\(UUID())")
-    try FileManager.default.createDirectory(at: home, withIntermediateDirectories: true)
-    return home.path
-}
-
 private func tool(_ home: String, program: String = systemProgram, path: String?) -> CommandLineTool {
     CommandLineTool(program: program, home: home, searchPath: path)
 }
@@ -35,7 +29,9 @@ func choosesTheLinkFolder(_ path: String, _ expected: String) {
 }
 
 @Test func installsMissingAndStaleLinksAndKeepsForeignFiles() throws {
-    let home = try temporaryHome()
+    let temporary = try TemporaryHome()
+    defer { temporary.remove() }
+    let home = temporary.path
     let bin = "\(home)/.local/bin"
     try FileManager.default.createDirectory(atPath: bin, withIntermediateDirectories: true)
     try FileManager.default.createSymbolicLink(
@@ -50,7 +46,9 @@ func choosesTheLinkFolder(_ path: String, _ expected: String) {
 }
 
 @Test func createsTheFolderAndBothLinks() throws {
-    let home = try temporaryHome()
+    let temporary = try TemporaryHome()
+    defer { temporary.remove() }
+    let home = temporary.path
     let bin = "\(home)/bin"
 
     try tool(home, path: bin).installInUserDirectory()

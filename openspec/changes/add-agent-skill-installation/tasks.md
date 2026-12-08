@@ -24,4 +24,4 @@
 - [x] 4.1 Replace the manual commands in the README "AI agents" section
 - [x] 4.2 Run `swift test`
 - [x] 4.3 Check the window with a release app in Applications and outside it
-- [ ] 4.4 Confirm that Claude Code, Codex, OpenCode, Pi, and Hermes Agent each load the linked skill
+- [x] 4.4 Confirm that Claude Code, Codex, OpenCode, Pi, and Hermes Agent each load the linked skill

@@ -20,7 +20,7 @@ A program outside a bundle (`swift run`, the test host) has no skill file. `--sk
 
 **Link the folder, not the file.** Agents find skills as folders that contain `SKILL.md`.
 
-**Three destinations, not five agents.** Codex, OpenCode, and Pi read `~/.agents/skills`. Claude Code does not. Hermes Agent reads it only with a configuration change, which askkey does not make. A destination is a label and a folder in a list in `AskKeyCore`.
+**Three destinations, not five agents.** Codex, OpenCode, and Pi read `~/.agents/skills`. Claude Code does not. Hermes Agent reads `~/.hermes/skills` by default. It reads `~/.agents/skills` only with a configuration change, which askkey does not make, so it has its own destination. A destination is a label and a folder in a list in `AskKeyCore`.
 
 **New type `AgentSkill` in `AskKeyCore`.** It takes the program path and the home folder, as `CommandLineTool` does, so tests use a temporary home. A destination is installed if its resolved path equals the resolved skill folder of this app. It is stale if it is a link that ends in `/askkey.app/Contents/Resources/skills/askkey`. It is foreign if anything else exists there. Installation reads the state of each destination again immediately before it writes, because two skill folders can be the same folder through a link.
 
@@ -30,6 +30,6 @@ A program outside a bundle (`swift run`, the test host) has no skill file. `--sk
 
 - An agent does not follow a linked skill folder. -> Test each of the five agents before release.
 - The Codex location comes from third-party guides. -> Confirm it in the Codex test.
-- An agent writes to its skill (Hermes Agent can). The write changes a signed app, and macOS can block it. -> Accepted. The next app update restores the file.
+- An agent writes to its skill (Hermes Agent can). The write changes a signed app and the file that all agents read, and macOS can block it. -> Accepted. The next app update restores the file.
 - The app is deleted and the links stay. -> Accepted, as for the command links.
 - OpenCode also reads `~/.claude/skills`, so it can find the skill two times. -> Both have the same name and content.

@@ -67,3 +67,4 @@ plutil -insert keychain-access-groups -json "[\"$access_group\"]" $entitlements
 codesign --force --options runtime $timestamp \
   --sign "$identity" --entitlements $entitlements $app
 codesign --verify --strict $app
+$app/Contents/MacOS/askkey --skill | cmp - Resources/skills/askkey/SKILL.md
