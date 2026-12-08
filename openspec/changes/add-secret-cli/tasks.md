@@ -29,12 +29,12 @@ All prototypes use the `.spike` identifier and access group, except the second p
 
 ## 4. Approval and release
 
-- [ ] 4.1 Implement dialog text construction within the measured limit; verify unit tests cover field order, several secrets, non-ASCII escaping, argument shortening, and names that do not fit
-- [ ] 4.2 Implement approval with the strictest access control, the 60 second limit, and all exit statuses; verify unit tests for error mapping and a manual check of refusal and time limit
-- [ ] 4.3 Implement `get`; verify the output bytes equal the input bytes
-- [ ] 4.4 Implement `exec`; verify unit tests for program resolution, `VAR` rules including `DYLD_`, removal of inherited `DYLD_*`, all names checked first, and that the child exit status is returned
-- [ ] 4.5 Implement `rm` and `add --replace` with approval; verify unit tests show that refusal changes nothing, replace keeps the policy, and policy options are rejected
-- [ ] 4.6 Document the commands, policies, and every limit in the design's non-goals in `README.md`; verify each example runs as written
+- [x] 4.1 Implement dialog text construction within the measured limit; verify unit tests cover field order, several secrets, non-ASCII escaping, argument shortening, and names that do not fit
+- [x] 4.2 Implement approval with the strictest access control, the 60 second limit, and all exit statuses; verify unit tests for error mapping and a manual check of refusal and time limit
+- [x] 4.3 Implement `get`; verify the output bytes equal the input bytes
+- [x] 4.4 Implement `exec`; verify unit tests for program resolution, `VAR` rules including `DYLD_`, removal of inherited `DYLD_*`, all names checked first, and that the child exit status is returned
+- [x] 4.5 Implement `rm` and `add --replace` with approval; verify unit tests show that refusal changes nothing, replace keeps the policy, and policy options are rejected
+- [x] 4.6 Document the commands, policies, and every limit in the design's non-goals in `README.md`; verify each example runs as written
 
 ## 5. Agent guidance
 

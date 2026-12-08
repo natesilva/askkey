@@ -78,6 +78,29 @@ public struct DataProtectionKeychain: Keychain {
         return try add(query)
     }
 
+    public func readProtected(_ name: SecretName, context: LAContext) throws -> Data? {
+        var query = query(service: service, name: name)
+        query[kSecReturnData] = true
+        query[kSecUseAuthenticationContext] = context
+
+        var result: CFTypeRef?
+        let status = SecItemCopyMatching(query as CFDictionary, &result)
+        if status == errSecItemNotFound {
+            return nil
+        }
+        guard status == errSecSuccess, let data = result as? Data else {
+            throw failure("cannot read '\(name)'", status)
+        }
+        return data
+    }
+
+    public func deleteProtected(_ name: SecretName) throws {
+        let status = SecItemDelete(query(service: service, name: name) as CFDictionary)
+        guard status == errSecSuccess || status == errSecItemNotFound else {
+            throw failure("cannot delete '\(name)'", status)
+        }
+    }
+
     private func query(service: String, name: SecretName? = nil) -> [CFString: Any] {
         var query: [CFString: Any] = [
             kSecClass: kSecClassGenericPassword,

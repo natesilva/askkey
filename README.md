@@ -1,6 +1,72 @@
 # askkey
 
-Keychain secrets that macOS releases only after you approve. This project is in development. It can store and list secrets, but cannot release them yet.
+Keychain secrets that macOS releases only after you approve. Each use shows a Touch ID dialog that names the secrets. This project is in development and has no release yet.
+
+With the `security` command, any process of your user can read a keychain item after you select "Always Allow". askkey stores its own items, and macOS itself requires your approval before it releases one.
+
+## Use
+
+The development build is installed as `askkey-dev`. The examples use `askkey`.
+
+```sh
+askkey add github-token                      # type the value at a hidden prompt
+printf '%s' 'value' | askkey add api-key     # or give it on standard input
+askkey list                                  # names and policies, no dialog
+askkey get github-token                      # writes the value to standard output
+askkey exec --env GH_TOKEN=github-token -- sh -c 'test -n "$GH_TOKEN" && echo set'
+printf '%s' 'new' | askkey add api-key --replace
+askkey rm api-key
+```
+
+`exec` runs a program with secrets in its environment, so that a value does not appear in your terminal or in the transcript of an AI agent. Repeat `--env` to give several secrets. One dialog covers all of them.
+
+A name has 1 to 128 ASCII letters, digits, `.`, `_`, `/`, or `-`, and does not start with `-`.
+
+If you like a shorter command, add `alias ak=askkey` to your shell configuration.
+
+## Policies
+
+Each secret has one policy, which you select when you add it.
+
+| Option | What can approve |
+|---|---|
+| none (default) | Touch ID or your login password |
+| `--watch` | Touch ID, your login password, or Apple Watch |
+| `--biometry-only` | only the fingerprints that were enrolled when you added the secret |
+
+- **`--watch`:** the watch shows the name of your Mac and the askkey icon. It does not show which secret or operation you approve.
+- **`--biometry-only`:** if you add or remove a fingerprint, the secret is permanently unreadable. Keep another copy. It also cannot be read with the lid closed unless you have a Touch ID keyboard.
+
+`add --replace` keeps the policy. To change the policy, delete the secret and add it again. Deleting a `--biometry-only` secret needs any enrolled fingerprint.
+
+## What askkey does not protect
+
+askkey guarantees one thing: **no stored value is released without an approval that names the secrets.**
+
+- **Read each dialog.** Any process can run askkey and hope that you approve. Cancel a dialog that you do not expect.
+- **The caller is not identified.** A dialog does not say which process asked. A request that arrives over SSH appears on the screen of your Mac and looks the same as a local request.
+- **A released value is not protected.** The program that receives it can keep or send it. While an `exec` program runs, other processes of your user can possibly read its environment.
+- **The program is not verified.** The caller of `exec` controls the environment, the working directory, and the configuration of the program, and can change files in locations that your user can write. For example, a changed `GH_HOST` sends a token elsewhere, and the dialog looks the same. askkey removes only `DYLD_` variables.
+- **The installed files can be replaced.** A process of your user can replace the app or its link. A replacement cannot read stored secrets, but it can capture a value that you type into `add`.
+- **Your password can approve.** A process with Accessibility permission that knows your password can possibly type it into the dialog. `--biometry-only` accepts no password.
+- **Names are not confidential.** Any process can list them. Keychain Access also shows them.
+- **Your signing identity matters.** A process that can sign programs with your developer certificate can make one that uses askkey's items. macOS still asks you, but that program writes the dialog text.
+
+## Exit statuses
+
+Messages from askkey start with `askkey:`. After `exec` starts a program, the status is that of the program.
+
+| Status | Meaning |
+|---|---|
+| 0 | success |
+| 64 | invalid input |
+| 65 | the secret can no longer be read; delete it and add it again |
+| 66 | there is no secret with that name |
+| 69 | approval is not possible |
+| 73 | the name already exists |
+| 75 | no answer within 60 seconds |
+| 77 | you did not approve |
+| 1 | another failure |
 
 ## Requirements
 

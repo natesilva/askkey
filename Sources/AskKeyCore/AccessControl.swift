@@ -5,10 +5,14 @@ public func makeAccessControl(for policy: Policy) throws -> SecAccessControl {
     if policy == .biometryOnly {
         try requireEnrolledBiometry()
     }
+    return try makeAccessControl(flags: policy.accessControlFlags)
+}
+
+func makeAccessControl(flags: SecAccessControlCreateFlags) throws -> SecAccessControl {
     var error: Unmanaged<CFError>?
     guard
         let control = SecAccessControlCreateWithFlags(
-            nil, kSecAttrAccessibleWhenUnlockedThisDeviceOnly, policy.accessControlFlags, &error)
+            nil, kSecAttrAccessibleWhenUnlockedThisDeviceOnly, flags, &error)
     else {
         let reason = error.map { String(describing: $0.takeRetainedValue()) } ?? "unknown error"
         throw AskKeyError(.approvalNotPossible, "cannot protect the secret: \(reason)")

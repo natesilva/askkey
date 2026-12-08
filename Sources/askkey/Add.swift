@@ -22,10 +22,21 @@ struct Add: ParsableCommand {
     @Flag(help: "Accept only the fingerprints enrolled now. The secret becomes unreadable if they change.")
     var biometryOnly = false
 
+    @Flag(help: "Replace the value of an existing secret after you approve. Its policy does not change.")
+    var replace = false
+
     func run() throws {
         let name = try SecretName(name)
         let policy = try Policy(watch: watch, biometryOnly: biometryOnly)
+        if replace && policy != .standard {
+            throw AskKeyError(.invalidInput, "--replace keeps the policy and takes no policy option")
+        }
         let store = try openStore()
+        if replace {
+            try store.requireExisting([name])
+            try store.replace(name, value: SecretInput.read(for: name))
+            return
+        }
         if try store.list().contains(where: { $0.name == name }) {
             throw AskKeyError(.nameExists, "'\(name)' already exists")
         }

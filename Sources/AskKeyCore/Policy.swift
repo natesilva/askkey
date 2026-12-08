@@ -1,6 +1,6 @@
 import Security
 
-public enum Policy: String, CaseIterable, Sendable {
+public enum Policy: String, CaseIterable, Comparable, Sendable {
     case standard = "default"
     case watch
     case biometryOnly = "biometry-only"
@@ -12,6 +12,18 @@ public enum Policy: String, CaseIterable, Sendable {
         case (false, true): self = .biometryOnly
         case (true, true):
             throw AskKeyError(.invalidInput, "--watch and --biometry-only cannot be used together")
+        }
+    }
+
+    public static func < (lhs: Policy, rhs: Policy) -> Bool {
+        lhs.strictness < rhs.strictness
+    }
+
+    private var strictness: Int {
+        switch self {
+        case .watch: 0
+        case .standard: 1
+        case .biometryOnly: 2
         }
     }
 

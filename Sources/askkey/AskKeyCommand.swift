@@ -7,7 +7,7 @@ struct AskKeyCommand: ParsableCommand {
     static let configuration = CommandConfiguration(
         commandName: "askkey",
         abstract: "Keychain secrets that macOS releases only after you approve.",
-        subcommands: [Add.self, List.self]
+        subcommands: [Add.self, Get.self, Exec.self, List.self, Remove.self]
     )
 
     static func main() {
