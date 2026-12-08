@@ -22,3 +22,5 @@
 "%@ is used by another program and is not changed." = "%@ is used by another program and is not changed.";
 "installation failed" = "installation failed";
 "This app does not need to be open for askkey to work." = "This app does not need to be open for askkey to work.";
+"About askkey" = "About askkey";
+"Copyright © 2026 %@" = "Copyright © 2026 %@";

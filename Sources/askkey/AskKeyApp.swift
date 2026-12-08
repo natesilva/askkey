@@ -12,6 +12,11 @@ struct AskKeyApp: App {
         .windowStyle(.hiddenTitleBar)
         .windowResizability(.contentSize)
         .defaultPosition(UnitPoint(x: 0.5, y: 1.0 / 3))
+        .commands {
+            CommandGroup(replacing: .appInfo) {
+                Button("About askkey") { About.show() }
+            }
+        }
     }
 }
 

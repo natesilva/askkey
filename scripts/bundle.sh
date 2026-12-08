@@ -55,7 +55,7 @@ plutil -insert CFBundleExecutable -string askkey $plist
 plutil -insert CFBundleIconFile -string AppIcon $plist
 plutil -insert CFBundlePackageType -string APPL $plist
 plutil -insert CFBundleShortVersionString -string $version $plist
-plutil -insert CFBundleVersion -string $version $plist
+plutil -insert CFBundleVersion -string $(git rev-list --count HEAD) $plist
 plutil -insert LSMinimumSystemVersion -string 15.0 $plist
 
 entitlements=build/$name.entitlements
