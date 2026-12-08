@@ -1,0 +1,105 @@
+import Foundation
+import LocalAuthentication
+import Security
+
+public struct DataProtectionKeychain: Keychain {
+    private let service: String
+    private let accessGroup: String
+    private var indexService: String { service + ".index" }
+
+    public init() throws {
+        guard
+            let task = SecTaskCreateFromSelf(nil),
+            let identifier = SecTaskCopyValueForEntitlement(
+                task, "com.apple.application-identifier" as CFString, nil) as? String,
+            let groups = SecTaskCopyValueForEntitlement(
+                task, "keychain-access-groups" as CFString, nil) as? [String],
+            let accessGroup = groups.first,
+            let teamSeparator = identifier.firstIndex(of: ".")
+        else {
+            throw AskKeyError(.other, "this build is not signed with a keychain access group")
+        }
+        self.accessGroup = accessGroup
+        service = String(identifier[identifier.index(after: teamSeparator)...])
+    }
+
+    public func addIndex(_ name: SecretName, policy: Policy) throws -> AddResult {
+        var query = query(service: indexService, name: name)
+        query[kSecValueData] = Data(policy.rawValue.utf8)
+        query[kSecAttrAccessible] = kSecAttrAccessibleWhenUnlockedThisDeviceOnly
+        return try add(query)
+    }
+
+    public func index() throws -> [SecretName: Policy] {
+        let context = LAContext()
+        context.interactionNotAllowed = true
+        var query = query(service: indexService)
+        query[kSecMatchLimit] = kSecMatchLimitAll
+        query[kSecReturnAttributes] = true
+        query[kSecReturnData] = true
+        query[kSecUseAuthenticationContext] = context
+
+        var result: CFTypeRef?
+        let status = SecItemCopyMatching(query as CFDictionary, &result)
+        if status == errSecItemNotFound {
+            return [:]
+        }
+        guard status == errSecSuccess, let items = result as? [[String: Any]] else {
+            throw failure("cannot read the secret index", status)
+        }
+
+        var index: [SecretName: Policy] = [:]
+        for item in items {
+            guard
+                let account = item[kSecAttrAccount as String] as? String,
+                let data = item[kSecValueData as String] as? Data,
+                let policy = Policy(rawValue: String(decoding: data, as: UTF8.self))
+            else {
+                throw AskKeyError(.other, "the secret index contains an invalid entry")
+            }
+            index[try SecretName(account)] = policy
+        }
+        return index
+    }
+
+    public func deleteIndex(_ name: SecretName) throws {
+        let status = SecItemDelete(query(service: indexService, name: name) as CFDictionary)
+        guard status == errSecSuccess || status == errSecItemNotFound else {
+            throw failure("cannot delete the index entry", status)
+        }
+    }
+
+    public func addProtected(
+        _ name: SecretName, value: Data, accessControl: SecAccessControl
+    ) throws -> AddResult {
+        var query = query(service: service, name: name)
+        query[kSecValueData] = value
+        query[kSecAttrAccessControl] = accessControl
+        return try add(query)
+    }
+
+    private func query(service: String, name: SecretName? = nil) -> [CFString: Any] {
+        var query: [CFString: Any] = [
+            kSecClass: kSecClassGenericPassword,
+            kSecUseDataProtectionKeychain: true,
+            kSecAttrAccessGroup: accessGroup,
+            kSecAttrService: service,
+        ]
+        query[kSecAttrAccount] = name?.description
+        return query
+    }
+
+    private func add(_ query: [CFString: Any]) throws -> AddResult {
+        let status = SecItemAdd(query as CFDictionary, nil)
+        switch status {
+        case errSecSuccess: return .added
+        case errSecDuplicateItem: return .duplicate
+        default: throw failure("cannot store the item", status)
+        }
+    }
+
+    private func failure(_ action: String, _ status: OSStatus) -> AskKeyError {
+        let reason = SecCopyErrorMessageString(status, nil) as String? ?? "unknown error"
+        return AskKeyError(.other, "\(action): \(reason) (\(status))")
+    }
+}

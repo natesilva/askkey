@@ -1,6 +1,6 @@
 # askkey
 
-Keychain secrets that macOS releases only after you approve. This project is in development and has no commands for secrets yet.
+Keychain secrets that macOS releases only after you approve. This project is in development. It can store and list secrets, but cannot release them yet.
 
 ## Requirements
 

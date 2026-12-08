@@ -23,9 +23,9 @@ All prototypes use the `.spike` identifier and access group, except the second p
 
 ## 3. Secret storage
 
-- [ ] 3.1 Implement name validation; verify unit tests cover empty, leading `-`, quotes, newlines, non-ASCII, and length
-- [ ] 3.2 Implement the keychain store with index items and the three policies behind a protocol, with access control as a required input; verify unit tests cover write order, interrupted operations, and that a failed access control creation stores nothing, and that add and list work on the development build
-- [ ] 3.3 Implement `add` and `list`, with hidden input, pipe input, policy options, and help text about names and unreadable secrets; verify unit tests for input handling, conflicting options, and duplicate names
+- [x] 3.1 Implement name validation; verify unit tests cover empty, leading `-`, quotes, newlines, non-ASCII, and length
+- [x] 3.2 Implement the keychain store with index items and the three policies behind a protocol, with access control as a required input; verify unit tests cover write order, interrupted operations, and that a failed access control creation stores nothing, and that add and list work on the development build
+- [x] 3.3 Implement `add` and `list`, with hidden input, pipe input, policy options, and help text about names and unreadable secrets; verify unit tests for input handling, conflicting options, and duplicate names
 
 ## 4. Approval and release
 
