@@ -2,10 +2,9 @@
 
 ## Not tested
 
-- SSH when no one is logged in at the Mac. Task 6.3 tests it in the macOS 15 VM.
 - `tmux` started locally and attached over SSH. A plain SSH session already shows the dialog, so no different result is expected.
 - Synthetic input into the password dialog from a process with Accessibility permission. Assume that it is possible.
-- All behavior on macOS 15. Task 6.3 tests it.
+- Why Keychain Access shows the index items under "iCloud". askkey stores them with `ThisDeviceOnly` and does not mark them to sync.
 
 ## 1.1 Provisioning profiles (checked 2026-12-07 with `security cms -D`)
 
@@ -35,7 +34,7 @@ The prototype used the `.spike` identifier. Its source was removed after these t
 ## Prototype results with dialogs (2026-12-07, macOS 27.2.1, run through a symlink)
 
 - `evaluateAccessControl` on a newly built access control, with the same flags as a stored item, authorizes the read of that item. The item's own access control does not need to be read first.
-- The prototype names the flag set with `.companion` "default" and the set without it "nowatch". In the design they are now the `--watch` policy and the default policy.
+- The prototype compared explicit flag sets with and without `.companion`. askkey no longer uses them; see the decision below.
 - Flags with `.companion`: the dialog offers Touch ID, password, and Apple Watch.
 - Flags without `.companion`: Touch ID and password. Nothing appears on the Watch.
 - Biometry-only flags: Touch ID only.
@@ -43,7 +42,6 @@ The prototype used the `.spike` identifier. Its source was removed after these t
 - macOS enforces each item's policy: after a Watch approval of the default access control, reads of the no-watch and biometry-only items fail with -25308.
 - The Mac dialog title is "<bundle name> is trying to <reason>." The system adds the period and can wrap a name at a hyphen.
 - **The Watch shows only the Mac name and the app icon.** It does not show the reason, so a Watch approver cannot see which secret or operation they approve.
-- Not yet tested: approval by typed password.
 - Update, read, and delete succeed with an evaluated context, for the default and biometry-only policies, with no second dialog. A typed password works as approval.
 - Invalidating the context removes an unanswered dialog. The evaluation fails with `LAError` -9 (app cancel).
 - **The system cuts the reason text at 512 characters, with no mark.** The dialog grows in height to show the text up to that point.
@@ -55,11 +53,11 @@ The prototype used the `.spike` identifier. Its source was removed after these t
 
 ## macOS 15.6.1 VM, no enrolled fingerprint (2026-12-07)
 
-- **`SecItemAdd` fails with -25293 for any access control that contains `.biometryAny`**, also when `.or .devicePasscode` is present. The default and `--watch` policies therefore cannot store a secret on such a Mac.
+- **`SecItemAdd` fails with -25293 for any access control that contains `.biometryAny`**, also when `.or .devicePasscode` is present. The default policy of that time therefore could not store a secret on such a Mac.
 - `.userPresence`, `.devicePasscode`, and `.devicePasscode .or .companion` can be stored there.
 - `.userPresence` cannot be combined with `.or .companion` (`paramErr`).
 - `askkey add --biometry-only` fails with status 69 and stores nothing, as specified. The failed default adds also left nothing behind.
-- **A dialog for `.userPresence` offers Apple Watch approval** (2026-12-08, macOS 27.2.1; approved on the Watch, between two `--watch` control requests). An earlier test with no request on the Watch was invalid, because the Watch was not responding. `.userPresence` therefore cannot be the default policy.
+- **A dialog for `.userPresence` offers Apple Watch approval** (2026-12-08, macOS 27.2.1; approved on the Watch, between two control requests that included `.companion`). An earlier test with no request on the Watch was invalid, because the Watch was not responding. It could therefore not be the default while Apple Watch was to be opt-in.
 - **Decision (2026-12-08):** the default policy uses `.userPresence`, and `--watch` was removed.
 
 ## Option 1 verification (2026-12-08)
@@ -67,7 +65,7 @@ The prototype used the `.spike` identifier. Its source was removed after these t
 Release build, macOS 27.2.1:
 
 - Default policy: approved with Touch ID, with the typed password, and on Apple Watch. Each invocation showed a new dialog.
-- `--biometry-only`: no password option and no Watch request. A `--watch`-capable default request approved on the Watch followed as the control.
+- `--biometry-only`: no password option and no Watch request. A default request approved on the Watch followed as the control.
 - No answer for 60 seconds: status 75.
 - The Watch does not receive every request that allows it. Do not conclude that a policy excludes the Watch without a control request.
 

@@ -58,8 +58,12 @@ public enum Access: Sendable {
 
     private static func shown(_ text: String) -> String {
         var escaped = ""
+        var previous: UInt8?
         for byte in text.utf8 {
+            defer { previous = byte }
             switch byte {
+            case UInt8(ascii: " ") where previous == byte:
+                escaped += "\\x20"
             case UInt8(ascii: "\\"), UInt8(ascii: "\""):
                 escaped += "\\" + String(UnicodeScalar(byte))
             case 0x20...0x7E:

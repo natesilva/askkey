@@ -28,8 +28,11 @@ public enum Skill {
 
         ## Rules
 
-        - Keep secret values out of your output and out of files. Do not run `askkey get` by
-          itself, and do not run a program that prints its environment, such as `env`.
+        - Keep secret values out of your output and out of files. Use `askkey get` only to pipe
+          the value directly into a program that reads it from standard input, such as
+          `askkey get registry-token | docker login --username me --password-stdin`. The value
+          must never reach you, a file, or a command whose output you read.
+        - Do not run a program that prints its environment, such as `env`.
         - If the user does not approve, or does not answer in time, stop and ask the user. Do not
           retry the command.
         - Never look for another way to get a secret that was not released. This includes the

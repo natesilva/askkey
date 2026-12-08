@@ -19,7 +19,7 @@ public struct SecretStore {
     public func add(_ name: SecretName, value: Data, policy: Policy) throws {
         let control = try accessControl(policy)
         guard try keychain.addIndex(name, policy: policy) == .added else {
-            throw AskKeyError.nameExists(name)
+            throw AskKeyError.nameExists(name, policy: try keychain.index()[name] ?? nil)
         }
 
         let result: AddResult
@@ -66,8 +66,8 @@ public struct SecretStore {
     }
 
     public func remove(_ name: SecretName) throws {
-        let policy = try policies(of: [name])[0]
-        let requirement: Requirement = policy == .biometryOnly ? .anyBiometry : .policy(policy)
+        let policy = try entry(name)
+        let requirement: Requirement = policy == .biometryOnly ? .anyBiometry : .policy(policy ?? .standard)
         let context = try approver.approve(requirement, reason: Access.delete(name).reason())
         defer { context.invalidate() }
 
@@ -79,17 +79,30 @@ public struct SecretStore {
         _ = try policies(of: names)
     }
 
+    public func requireAbsent(_ name: SecretName) throws {
+        if let policy = try keychain.index()[name] {
+            throw AskKeyError.nameExists(name, policy: policy)
+        }
+    }
+
+    private func entry(_ name: SecretName) throws -> Policy? {
+        guard let policy = try keychain.index()[name] else {
+            throw AskKeyError(.unknownName, "there is no secret named '\(name)'")
+        }
+        return policy
+    }
+
     private func policies(of names: [SecretName]) throws -> [Policy] {
-        let index = try keychain.index()
-        return try names.map { name in
-            guard let policy = index[name] else {
-                throw AskKeyError(.unknownName, "there is no secret named '\(name)'")
+        try names.map { name in
+            guard let policy = try entry(name) else {
+                throw AskKeyError(
+                    .unreadable, "'\(name)' has a policy that this build does not know. Run 'askkey rm \(name)'")
             }
             return policy
         }
     }
 
-    public func list() throws -> [(name: SecretName, policy: Policy)] {
+    public func list() throws -> [(name: SecretName, policy: Policy?)] {
         try keychain.index()
             .map { (name: $0.key, policy: $0.value) }
             .sorted { $0.name.description < $1.name.description }

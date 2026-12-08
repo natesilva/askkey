@@ -85,6 +85,18 @@ public struct ExecRequest {
         guard !command.isEmpty, let found else {
             throw AskKeyError(.invalidInput, "'\(command)' is not an executable program")
         }
-        return found
+        return try physical(found)
+    }
+
+    private static func physical(_ path: String) throws -> String {
+        let components = path.split(separator: "/")
+        guard components.contains(".") || components.contains("..") else {
+            return path
+        }
+        guard let resolved = realpath(path, nil) else {
+            throw AskKeyError(.invalidInput, "cannot resolve '\(path)'")
+        }
+        defer { free(resolved) }
+        return String(cString: resolved)
     }
 }

@@ -34,9 +34,7 @@ struct Add: ParsableCommand {
             try store.replace(name, value: SecretInput.read(for: name))
             return
         }
-        if try store.list().contains(where: { $0.name == name }) {
-            throw AskKeyError.nameExists(name)
-        }
+        try store.requireAbsent(name)
         try store.add(name, value: SecretInput.read(for: name), policy: policy)
     }
 }

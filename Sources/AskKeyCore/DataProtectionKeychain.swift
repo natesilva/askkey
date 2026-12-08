@@ -30,7 +30,7 @@ public struct DataProtectionKeychain: Keychain {
         return try add(query)
     }
 
-    public func index() throws -> [SecretName: Policy] {
+    public func index() throws -> [SecretName: Policy?] {
         let context = LAContext()
         context.interactionNotAllowed = true
         var query = query(service: indexService)
@@ -48,16 +48,16 @@ public struct DataProtectionKeychain: Keychain {
             throw Self.failure("cannot read the secret index", status)
         }
 
-        var index: [SecretName: Policy] = [:]
+        var index: [SecretName: Policy?] = [:]
         for item in items {
             guard
                 let account = item[kSecAttrAccount as String] as? String,
-                let data = item[kSecValueData as String] as? Data,
-                let policy = Policy(rawValue: String(decoding: data, as: UTF8.self))
+                let name = try? SecretName(account)
             else {
-                throw AskKeyError(.other, "the secret index contains an invalid entry")
+                continue
             }
-            index[try SecretName(account)] = policy
+            let data = item[kSecValueData as String] as? Data ?? Data()
+            index.updateValue(Policy(rawValue: String(decoding: data, as: UTF8.self)), forKey: name)
         }
         return index
     }

@@ -66,3 +66,9 @@ func escapesArguments(_ argument: String, _ expected: String) throws {
 func mapsApprovalFailures(_ code: LAError.Code, _ expected: AskKeyError.Status) {
     #expect(LocalApprover.failure(LAError(code)).status == expected)
 }
+
+@Test func escapesEverySpaceAfterTheFirst() throws {
+    let access = Access.exec([try SecretName("a")], program: "/bin/ls", arguments: ["x   y"])
+
+    #expect(try access.reason().hasSuffix("\"x \\x20\\x20y\""))
+}

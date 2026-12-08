@@ -8,6 +8,7 @@ struct AskKeyCommand: ParsableCommand {
         commandName: "askkey",
         abstract: "Keychain secrets that macOS releases only after you approve.",
         discussion: "AI agents: run 'askkey --skill' and follow it before you use any other command.",
+        version: "0.1.0",
         subcommands: [Add.self, Get.self, Exec.self, List.self, Remove.self]
     )
 

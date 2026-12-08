@@ -40,6 +40,7 @@ swift build -c release --product askkey
 rm -rf $app
 mkdir -p $app/Contents/MacOS $app/Contents/Resources
 cp "$(swift build -c release --show-bin-path)/askkey" $app/Contents/MacOS/askkey
+version=$($app/Contents/MacOS/askkey --version)
 cp $profile $app/Contents/embedded.provisionprofile
 cp Resources/AppIcon.icns $app/Contents/Resources/
 
@@ -50,6 +51,8 @@ plutil -insert CFBundleName -string $name $plist
 plutil -insert CFBundleExecutable -string askkey $plist
 plutil -insert CFBundleIconFile -string AppIcon $plist
 plutil -insert CFBundlePackageType -string APPL $plist
+plutil -insert CFBundleShortVersionString -string $version $plist
+plutil -insert CFBundleVersion -string $version $plist
 plutil -insert LSMinimumSystemVersion -string 15.0 $plist
 plutil -insert LSUIElement -bool true $plist
 

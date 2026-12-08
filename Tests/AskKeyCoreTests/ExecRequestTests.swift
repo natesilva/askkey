@@ -55,3 +55,8 @@ func rejectsBadVariables(_ env: [String]) {
         try request().environment(from: [:], values: [SecretName("token"): Data([0x61, 0])])
     }
 }
+
+@Test(arguments: ["/usr/bin/../../bin/ls", "./ls", "../bin/./ls"])
+func resolvesDotComponentsBeforeTheyAreShown(_ command: String) throws {
+    #expect(try request(command: [command], directory: "/bin").program == "/bin/ls")
+}

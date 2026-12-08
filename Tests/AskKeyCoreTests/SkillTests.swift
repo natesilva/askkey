@@ -12,6 +12,7 @@ private let text = Skill.document.split(whereSeparator: \.isWhitespace).joined(s
 
 @Test(arguments: [
     "Prefer `exec` to `get`",
+    "Use `askkey get` only to pipe the value directly into a program",
     "Keep secret values out of your output and out of files",
     "tell the user the exact command and the secret names",
     "stop and ask the user. Do not retry",
@@ -34,4 +35,14 @@ func skillContains(_ instruction: String) {
 
 @Test func helpPointsAgentsToTheSkill() {
     #expect(AskKeyCommand.helpMessage().contains("askkey --skill"))
+}
+
+@Test func replaceTakesNoPolicyOption() throws {
+    var command = try AskKeyCommand.parseAsRoot(["add", "--replace", "--biometry-only", "token"])
+
+    #expect {
+        try command.run()
+    } throws: {
+        ($0 as? AskKeyError)?.status == .invalidInput
+    }
 }

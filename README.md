@@ -53,14 +53,15 @@ Each secret has one policy, which you select when you add it.
 
 askkey guarantees one thing: **no stored value is released without your approval.** The dialog on your Mac names the secrets.
 
-- **Read each dialog.** Any process can run askkey and hope that you approve. Cancel a dialog that you do not expect.
-- **A watch approval is blind.** A process can ask while you are away from the screen. Use `--biometry-only` for a secret that must be approved at the Mac with a fingerprint.
+- **Read each dialog.** Any process can run askkey and hope that you approve. Read every name in it, and cancel a dialog that you do not expect.
+- **Adding needs no approval.** A process can create a secret under a name before you do, with the policy and value that it chooses. If `add` says that a name exists and you did not add it, delete it with `rm` first. Do not use `--replace`, which keeps the policy.
+- **A watch approval is blind.** A process can ask while you are away from the screen, also to delete a secret or to replace its value. Use `--biometry-only` for a secret that must be approved at the Mac with a fingerprint.
 - **The caller is not identified.** A dialog does not say which process asked. A request that arrives over SSH appears on the screen of your Mac and looks the same as a local request.
 - **A released value is not protected.** The program that receives it can keep or send it. While an `exec` program runs, other processes of your user can possibly read its environment.
 - **The program is not verified.** The caller of `exec` controls the environment, the working directory, and the configuration of the program, and can change files in locations that your user can write. For example, a changed `GH_HOST` sends a token elsewhere, and the dialog looks the same. askkey removes only `DYLD_` variables.
-- **The installed files can be replaced.** A process of your user can replace the app or its link. A replacement cannot read stored secrets, but it can capture a value that you type into `add`.
+- **The installed files can be replaced.** A process of your user can replace the app or its link. A replacement cannot read stored secrets itself, but it can capture a value that you type into `add`, run the signed program for a `get` at a time when you expect a dialog and keep the output, and change the instructions that `--skill` prints.
 - **Your password can approve.** A process with Accessibility permission that knows your password can possibly type it into the dialog. `--biometry-only` accepts no password.
-- **Names are not confidential.** Any process can list them. Keychain Access also shows them.
+- **Names are not confidential.** Any process can list them. Keychain Access also shows them, and a process that is permitted to control Keychain Access can delete them there without an approval.
 - **Your signing identity matters.** A process that can sign programs with your developer certificate can make one that uses askkey's items. macOS still asks you, but that program writes the dialog text.
 
 ## Exit statuses

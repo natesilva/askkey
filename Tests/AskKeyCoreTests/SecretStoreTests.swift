@@ -6,7 +6,7 @@ import Testing
 @testable import AskKeyCore
 
 private final class FakeKeychain: Keychain {
-    var entries: [SecretName: Policy] = [:]
+    var entries: [SecretName: Policy?] = [:]
     var values: [SecretName: Data] = [:]
     var operations: [String] = []
     var protectedFailure: AskKeyError?
@@ -18,7 +18,7 @@ private final class FakeKeychain: Keychain {
         return .added
     }
 
-    func index() -> [SecretName: Policy] { entries }
+    func index() -> [SecretName: Policy?] { entries }
 
     func deleteIndex(_ name: SecretName) {
         operations.append("deleteIndex")
@@ -217,8 +217,34 @@ func removeDeletesTheProtectedItemFirst(_ policy: Policy, _ requirement: Require
     keychain.entries[name] = .standard
     let store = SecretStore(keychain: keychain, approver: FakeApprover())
 
-    #expect(AskKeyError.nameExists(name).message.contains("--replace token"))
     try store.replace(name, value: value)
 
     #expect(keychain.values == [name: value])
+}
+
+@Test func existingNameMessageStatesThePolicy() throws {
+    let store = SecretStore(keychain: try stored([("token", .standard)]), approver: FakeApprover())
+
+    #expect {
+        try store.requireAbsent(SecretName("token"))
+    } throws: { error in
+        let message = (error as? AskKeyError)?.message ?? ""
+        return ["default policy", "askkey rm token", "--replace token"].allSatisfy(message.contains)
+    }
+}
+
+@Test func unrecognizedEntryCanOnlyBeDeleted() throws {
+    let keychain = try stored([("good", .standard)])
+    let name = try SecretName("odd")
+    keychain.entries.updateValue(nil, forKey: name)
+    let approver = FakeApprover()
+    let store = SecretStore(keychain: keychain, approver: approver)
+
+    #expect(status { _ = try store.release(.get(name)) } == .unreadable)
+    #expect(status { try store.replace(name, value: value) } == .unreadable)
+    #expect(approver.requests.isEmpty)
+    _ = try store.release(.get(SecretName("good")))
+    try store.remove(name)
+    #expect(approver.requests.map(\.requirement) == [.policy(.standard), .policy(.standard)])
+    #expect(keychain.entries[name] == nil)
 }

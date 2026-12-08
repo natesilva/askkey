@@ -6,7 +6,7 @@ struct List: ParsableCommand {
 
     func run() throws {
         for secret in try openStore().list() {
-            print("\(secret.name)\t\(secret.policy.rawValue)")
+            print("\(secret.name)\t\(secret.policy?.rawValue ?? "unknown")")
         }
     }
 }

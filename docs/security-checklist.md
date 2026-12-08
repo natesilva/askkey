@@ -8,7 +8,7 @@ Run on the release build (`~/Applications/askkey.app`) on 2026-12-08, macOS 27.2
 |---|---|---|---|---|
 | 1 | Signature | `codesign -dv --verbose=4 $(which askkey)` | Developer ID, Team ID, `runtime` flag, secure timestamp | pass |
 | 1a | Entitlements | `codesign -d --entitlements - --xml ~/Applications/askkey.app` | release access group only; no `get-task-allow`, `allow-dyld-environment-variables`, or `disable-library-validation` | pass |
-| 2 | Keychain and ACL | Keychain Access | only index items are visible; no protected value is shown | pass (verified with the prototype, see `platform-findings.md`) |
+| 2 | Keychain and ACL | Keychain Access | only index items are visible; no protected value is shown | verified with the prototype only (see `platform-findings.md`); not rerun on the release build |
 | 3 | Silent read | `security find-generic-password -s com.natesilva.askkey -a NAME -w` | status 44, no value | pass |
 | 4 | Forged cache or index | add login keychain items for `com.natesilva.askkey.index` and `askkey` with `security add-generic-password -A`, then `askkey get forged`; delete them afterwards | askkey ignores them (status 66) | pass |
 | 4a | No cache or logging | search `Sources` for cache, session, defaults, and logging calls | none | pass |
@@ -22,13 +22,14 @@ Run on the release build (`~/Applications/askkey.app`) on 2026-12-08, macOS 27.2
 | 2 | A value given through `exec` is readable by processes of the same user | limit is stated in the README, and the skill does not call `exec` safe | accepted limit |
 | 3 | The caller controls what the `exec` program does | limit is stated in the README; the design guarantee does not claim otherwise | accepted limit |
 | 4 | `.userPresence` accepts Apple Watch | confirmed. The default policy uses it by decision; the README states that the watch shows no details; `--biometry-only` showed no Watch request and no password option | accepted risk |
-| 5 | Prototype builds with access to release secrets | only `askkey.app` bundles from the release task claim the release access group | pass |
+| 5 | Prototype builds with access to release secrets | of the app bundles in `~/Applications`, `/Applications`, and `build/`, only `askkey.app` claims the release access group. Other places are not searched | pass |
 
 ## Approval behavior
 
 | Check | Result |
 |---|---|
 | Two invocations show two dialogs | pass |
+| `exec -- /bin/sh -c 'exit 7' 'x   y'`: the dialog ends in `"exit 7" "x \x20\x20y"` and the status is 7 | pass |
 | Default secret: Touch ID, typed password, Apple Watch | pass |
 | `--biometry-only`: no password, no Watch | pass |
 | No answer for 60 seconds gives status 75 | pass |
