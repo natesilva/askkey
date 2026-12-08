@@ -1,0 +1,124 @@
+# secret-access Specification
+
+## Purpose
+
+Defines how askkey releases a secret to a caller, so that no stored value is released without a user approval, and the dialog on the Mac names the secrets.
+
+## Requirements
+
+### Requirement: One approval for each invocation
+Every invocation that releases a value SHALL require a new approval. One approval covers all secrets that the invocation names. askkey MUST NOT cache or reuse an approval across invocations, and MUST NOT offer an option to do so.
+
+#### Scenario: Two invocations
+- **WHEN** the user runs `askkey get token` two times in sequence
+- **THEN** the user sees a dialog each time
+
+#### Scenario: Several secrets
+- **WHEN** one `askkey exec` names two secrets
+- **THEN** the user sees one dialog that names both
+
+#### Scenario: Mixed policies
+- **WHEN** one invocation names secrets with different policies
+- **THEN** the single dialog applies the strictest one: biometry-only, then default
+
+### Requirement: All inputs are checked before the dialog
+askkey SHALL check every secret name, option, and program before it shows a dialog.
+
+#### Scenario: One unknown name of two
+- **WHEN** an `exec` names one existing secret and one unknown secret
+- **THEN** askkey fails with status 66 without a dialog
+
+### Requirement: The dialog describes the access
+The dialog SHALL show, in this order: the operation, every secret name, and for `exec` the absolute program path and then the arguments. Only arguments are shortened, with a mark that says so. Bytes outside printable ASCII MUST be escaped.
+
+#### Scenario: Exec dialog
+- **WHEN** the user runs `askkey exec --env GH_TOKEN=github-token -- gh pr create`
+- **THEN** the dialog names `github-token`, then the absolute path of `gh`, then `pr create`
+
+#### Scenario: Get dialog
+- **WHEN** the user runs `askkey get github-token`
+- **THEN** the dialog says that the value of `github-token` goes to the calling process
+
+#### Scenario: Very long arguments
+- **WHEN** the arguments are too long for the dialog
+- **THEN** the names and path remain complete and the dialog shows that argument text was left out
+
+#### Scenario: Names and path do not fit
+- **WHEN** the secret names and program path alone exceed the dialog limit
+- **THEN** askkey fails with status 64 without a dialog
+
+#### Scenario: Direction override in an argument
+- **WHEN** an argument contains a Unicode direction override character
+- **THEN** the dialog shows it escaped
+
+### Requirement: askkey is recognizable
+The app SHALL have its own icon, which the system shows in the approval dialog and on Apple Watch.
+
+#### Scenario: Dialog icon
+- **WHEN** a dialog from the installed app appears
+- **THEN** it shows the askkey icon and not a generic placeholder
+
+### Requirement: Get writes one secret to standard output
+`askkey get NAME` SHALL write the exact stored bytes to standard output after approval, and nothing else.
+
+#### Scenario: Approved
+- **WHEN** the user approves
+- **THEN** standard output contains the value with no added newline
+
+### Requirement: Exec gives secrets to a child program
+`askkey exec` SHALL accept one or more `--env VAR=NAME` options and a command. After approval, it SHALL run the program at the path that the dialog showed, with the variables set. The exit status and standard streams MUST be those of the program. askkey MUST NOT print the values.
+
+#### Scenario: Approved
+- **WHEN** the user approves
+- **THEN** the program runs with the variables set, and askkey adds no output
+
+#### Scenario: Program not found
+- **WHEN** the command does not resolve to an executable
+- **THEN** askkey fails with status 64 without a dialog
+
+### Requirement: Variable names are restricted
+`VAR` in `--env VAR=NAME` MUST match `[A-Za-z_][A-Za-z0-9_]*`, MUST NOT start with `DYLD_`, and MUST NOT be given twice.
+
+#### Scenario: Loader variable as VAR
+- **WHEN** a caller runs `askkey exec --env DYLD_INSERT_LIBRARIES=notes -- gh`
+- **THEN** askkey fails with status 64 without a dialog
+
+### Requirement: Dynamic loader variables are removed
+The environment that `askkey exec` gives to the program MUST NOT contain any variable that starts with `DYLD_`.
+
+#### Scenario: Inherited loader variable
+- **WHEN** a caller sets `DYLD_INSERT_LIBRARIES` and runs `askkey exec`
+- **THEN** the program does not receive that variable
+
+### Requirement: Failures release nothing
+On any failure, askkey SHALL release no value, run no program, write a message that starts with `askkey:` to standard error, and exit with: 64 invalid input, 65 secret no longer readable, 66 unknown name, 69 approval not possible, 73 name exists, 75 time limit, 77 refused, 1 other.
+
+#### Scenario: Refused
+- **WHEN** the user cancels the dialog
+- **THEN** askkey exits with status 77
+
+#### Scenario: No answer
+- **WHEN** the user does not answer within 60 seconds
+- **THEN** askkey removes the dialog and exits with status 75
+
+#### Scenario: Dialog not possible
+- **WHEN** the system reports that it cannot show the dialog
+- **THEN** askkey exits with status 69 without waiting
+
+### Requirement: The installed tool resists code injection
+A release build SHALL use the hardened runtime and MUST NOT be debuggable by other processes. It MUST NOT have entitlements that allow loader environment variables or disable library validation.
+
+#### Scenario: Library injection into askkey
+- **WHEN** a process runs askkey with `DYLD_INSERT_LIBRARIES`
+- **THEN** the library does not load
+
+### Requirement: Other builds cannot reach release secrets
+Development and prototype builds MUST NOT be signed with the access group of the release build.
+
+#### Scenario: Development build
+- **WHEN** a development build lists secrets
+- **THEN** it does not show secrets of the release build
+
+#### Scenario: Wrong build settings
+- **WHEN** a development build is configured with the release access group
+- **THEN** the build fails
