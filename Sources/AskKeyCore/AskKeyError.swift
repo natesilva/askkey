@@ -20,3 +20,9 @@ public struct AskKeyError: Error, Equatable, CustomStringConvertible {
         self.message = message
     }
 }
+
+extension AskKeyError {
+    public static func nameExists(_ name: SecretName) -> AskKeyError {
+        AskKeyError(.nameExists, "'\(name)' already exists. Use 'askkey add --replace \(name)' to set its value")
+    }
+}

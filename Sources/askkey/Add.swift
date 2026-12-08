@@ -35,7 +35,7 @@ struct Add: ParsableCommand {
             return
         }
         if try store.list().contains(where: { $0.name == name }) {
-            throw AskKeyError(.nameExists, "'\(name)' already exists")
+            throw AskKeyError.nameExists(name)
         }
         try store.add(name, value: SecretInput.read(for: name), policy: policy)
     }

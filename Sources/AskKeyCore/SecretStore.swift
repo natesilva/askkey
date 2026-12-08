@@ -19,7 +19,7 @@ public struct SecretStore {
     public func add(_ name: SecretName, value: Data, policy: Policy) throws {
         let control = try accessControl(policy)
         guard try keychain.addIndex(name, policy: policy) == .added else {
-            throw AskKeyError(.nameExists, "'\(name)' already exists")
+            throw AskKeyError.nameExists(name)
         }
 
         let result: AddResult

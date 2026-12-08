@@ -210,3 +210,15 @@ func removeDeletesTheProtectedItemFirst(_ policy: Policy, _ requirement: Require
     #expect(DataProtectionKeychain.failure("x", errSecInteractionNotAllowed).status == .approvalNotPossible)
     #expect(DataProtectionKeychain.failure("x", errSecAuthFailed).status == .other)
 }
+
+@Test func replaceRepairsAnInterruptedAdd() throws {
+    let keychain = FakeKeychain()
+    let name = try SecretName("token")
+    keychain.entries[name] = .standard
+    let store = SecretStore(keychain: keychain, approver: FakeApprover())
+
+    #expect(AskKeyError.nameExists(name).message.contains("--replace token"))
+    try store.replace(name, value: value)
+
+    #expect(keychain.values == [name: value])
+}
