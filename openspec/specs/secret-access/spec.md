@@ -35,9 +35,13 @@ The dialog SHALL show, in this order: the operation, every secret name, and for 
 - **WHEN** the user runs `askkey exec --env GH_TOKEN=github-token -- gh pr create`
 - **THEN** the dialog names `github-token`, then the absolute path of `gh`, then `pr create`
 
+#### Scenario: Layout
+- **WHEN** any approval dialog appears
+- **THEN** each secret name stands on its own line, and the period that the system adds follows a fixed sentence, not a name or an argument
+
 #### Scenario: Get dialog
 - **WHEN** the user runs `askkey get github-token`
-- **THEN** the dialog says that the value of `github-token` goes to the calling process
+- **THEN** the dialog names `github-token` and says that the calling program receives the value
 
 #### Scenario: Very long arguments
 - **WHEN** the arguments are too long for the dialog
@@ -67,7 +71,7 @@ The app SHALL have its own icon, which the system shows in the approval dialog a
 - **THEN** it shows the askkey icon and not a generic placeholder
 
 ### Requirement: Get writes one secret to standard output
-`askkey get NAME` SHALL write the exact stored bytes to standard output after approval, and nothing else.
+`askkey get NAME` SHALL write the exact stored bytes to standard output after approval, and nothing else, except that one newline follows them when standard output is a terminal.
 
 #### Scenario: Approved
 - **WHEN** the user approves

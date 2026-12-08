@@ -27,7 +27,7 @@ extension AskKeyError {
             .nameExists,
             """
             '\(name)' already exists with the \(policy?.rawValue ?? "unknown") policy. \
-            If you did not add it, run 'askkey rm \(name)', then add it again. \
+            If you did not add it, run 'askkey remove \(name)', then add it again. \
             To set its value and keep the policy, run 'askkey add --replace \(name)'
             """)
     }

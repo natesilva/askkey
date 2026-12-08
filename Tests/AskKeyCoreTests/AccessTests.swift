@@ -14,11 +14,12 @@ private func reason(_ arguments: [String], program: String = "/opt/bin/gh") thro
 @Test func execReasonNamesSecretsThenProgramThenArguments() throws {
     let access = Access.exec(try names(["a", "b"]), program: "/opt/bin/gh", arguments: ["pr", "create"])
 
-    #expect(try access.reason() == "give a, b to /opt/bin/gh with arguments: pr create")
+    #expect(try access.reason() == 
+            "run a program with these secrets:\n\na\nb\n\nProgram: /opt/bin/gh\nArguments: pr create\n\nThe program receives the values")
 }
 
 @Test func getReasonSaysWhereTheValueGoes() throws {
-    #expect(try Access.get(SecretName("a")).reason() == "give the value of a to the calling process")
+    #expect(try Access.get(SecretName("a")).reason() == "read this secret:\n\na\n\nThe calling program receives the value")
 }
 
 @Test(arguments: [
@@ -30,19 +31,19 @@ private func reason(_ arguments: [String], program: String = "/opt/bin/gh") thro
     ("back\\slash", "back\\\\slash"),
 ])
 func escapesArguments(_ argument: String, _ expected: String) throws {
-    #expect(try reason([argument]) == "give github-token to /opt/bin/gh with arguments: \(expected)")
+    #expect(try reason([argument]) .contains("\nArguments: \(expected)\n\n"))
 }
 
 @Test func escapesTheProgramPath() throws {
-    #expect(try reason([], program: "/tmp/g\u{200b}h") == "give github-token to /tmp/g\\xe2\\x80\\x8bh")
+    #expect(try reason([], program: "/tmp/g\u{200b}h") .contains("Program: /tmp/g\\xe2\\x80\\x8bh\n\n"))
 }
 
 @Test func shortensOnlyArgumentsAndSaysSo() throws {
     let text = try reason([String(repeating: "x", count: 2000)])
 
     #expect(text.count <= Access.reasonLimit)
-    #expect(text.hasPrefix("give github-token to /opt/bin/gh with arguments: xxx"))
-    #expect(text.hasSuffix(" more characters not shown]"))
+    #expect(text.hasPrefix("run a program with this secret:\n\ngithub-token\n\nProgram: /opt/bin/gh\nArguments: xxx"))
+    #expect(text.hasSuffix(" more characters not shown]\n\nThe program receives the value"))
 }
 
 @Test func rejectsNamesThatDoNotFit() throws {
@@ -70,5 +71,5 @@ func mapsApprovalFailures(_ code: LAError.Code, _ expected: AskKeyError.Status) 
 @Test func escapesEverySpaceAfterTheFirst() throws {
     let access = Access.exec([try SecretName("a")], program: "/bin/ls", arguments: ["x   y"])
 
-    #expect(try access.reason().hasSuffix("\"x \\x20\\x20y\""))
+    #expect(try access.reason().contains("\"x \\x20\\x20y\"\n\n"))
 }

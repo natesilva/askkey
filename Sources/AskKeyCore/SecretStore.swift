@@ -30,9 +30,9 @@ public struct SecretStore {
             throw error
         }
 
-        // The index entry stays, so that `rm` can reach a protected item that had no entry.
+        // The index entry stays, so that `remove` can reach a protected item that had no entry.
         if result == .duplicate {
-            throw AskKeyError(.nameExists, "'\(name)' already exists. Run 'askkey rm \(name)', then add it again")
+            throw AskKeyError(.nameExists, "'\(name)' already exists. Run 'askkey remove \(name)', then add it again")
         }
     }
 
@@ -46,7 +46,7 @@ public struct SecretStore {
         for name in access.names {
             guard let value = try keychain.readProtected(name, context: context) else {
                 throw AskKeyError(
-                    .unreadable, "'\(name)' can no longer be read. Run 'askkey rm \(name)', then add it again")
+                    .unreadable, "'\(name)' can no longer be read. Run 'askkey remove \(name)', then add it again")
             }
             values[name] = value
         }
@@ -96,7 +96,7 @@ public struct SecretStore {
         try names.map { name in
             guard let policy = try entry(name) else {
                 throw AskKeyError(
-                    .unreadable, "'\(name)' has a policy that this build does not know. Run 'askkey rm \(name)'")
+                    .unreadable, "'\(name)' has a policy that this build does not know. Run 'askkey remove \(name)'")
             }
             return policy
         }

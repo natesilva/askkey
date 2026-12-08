@@ -2,11 +2,14 @@ import ArgumentParser
 import AskKeyCore
 
 struct List: ParsableCommand {
-    static let configuration = CommandConfiguration(abstract: "Print the name and policy of each secret.")
+    static let configuration = CommandConfiguration(
+        abstract: "Print the name and policy of each secret.",
+        aliases: ["ls"]
+    )
 
     func run() throws {
-        for secret in try openStore().list() {
-            print("\(secret.name)\t\(secret.policy?.rawValue ?? "unknown")")
+        for line in SecretTable.lines(for: try openStore().list()) {
+            print(line)
         }
     }
 }

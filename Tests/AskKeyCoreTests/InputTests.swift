@@ -18,3 +18,15 @@ func rejectsEmptyValue(_ input: String) {
         try SecretInput.value(fromTerminal: Data(repeating: UInt8(ascii: "x"), count: 1023))
     }
 }
+
+@Test func acceptsAValueThatIsTypedTheSameTwice() throws {
+    let value = try SecretInput.typedTwice(for: SecretName("token")) { _ in Data("abc".utf8) }
+    #expect(value == Data("abc".utf8))
+}
+
+@Test func rejectsAValueThatIsTypedDifferently() throws {
+    var answers = ["abc", "abd"]
+    #expect(throws: AskKeyError.self) {
+        try SecretInput.typedTwice(for: SecretName("token")) { _ in Data(answers.removeFirst().utf8) }
+    }
+}

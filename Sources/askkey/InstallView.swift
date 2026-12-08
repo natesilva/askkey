@@ -48,10 +48,10 @@ struct InstallView: View {
 
     private func description(of state: CommandLineTool.LinkState) -> String {
         switch state {
-        case .missing: "not installed"
-        case .installed: "installed"
-        case .stale: "points to another copy of askkey"
-        case .foreign: "used by another program, not changed"
+        case .missing: String(localized: "not installed")
+        case .installed: String(localized: "installed")
+        case .stale: String(localized: "points to another copy of askkey")
+        case .foreign: String(localized: "used by another program, not changed")
         }
     }
 
@@ -83,7 +83,7 @@ struct InstallView: View {
         NSAppleScript(source: "do shell script \"\(command)\" with administrator privileges")?
             .executeAndReturnError(&error)
         guard let error, error[NSAppleScript.errorNumber] as? Int != cancelled else { return }
-        let message = error[NSAppleScript.errorMessage] as? String ?? "installation failed"
+        let message = error[NSAppleScript.errorMessage] as? String ?? String(localized: "installation failed")
         throw NSError(domain: "askkey", code: 1, userInfo: [NSLocalizedDescriptionKey: message])
     }
 }

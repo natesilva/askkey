@@ -44,10 +44,11 @@ mkdir -p $app/Contents/MacOS $app/Contents/Resources
 cp "$(swift build -c release $architectures --show-bin-path)/askkey" $app/Contents/MacOS/askkey
 version=$($app/Contents/MacOS/askkey --version)
 cp $profile $app/Contents/embedded.provisionprofile
-cp Resources/AppIcon.icns $app/Contents/Resources/
+cp -R Resources/AppIcon.icns Resources/en.lproj $app/Contents/Resources/
 
 plist=$app/Contents/Info.plist
 plutil -create xml1 $plist
+plutil -insert CFBundleDevelopmentRegion -string en $plist
 plutil -insert CFBundleIdentifier -string $identifier $plist
 plutil -insert CFBundleName -string $name $plist
 plutil -insert CFBundleExecutable -string askkey $plist

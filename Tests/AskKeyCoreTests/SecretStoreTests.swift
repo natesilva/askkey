@@ -229,7 +229,7 @@ func removeDeletesTheProtectedItemFirst(_ policy: Policy, _ requirement: Require
         try store.requireAbsent(SecretName("token"))
     } throws: { error in
         let message = (error as? AskKeyError)?.message ?? ""
-        return ["default policy", "askkey rm token", "--replace token"].allSatisfy(message.contains)
+        return ["default policy", "askkey remove token", "--replace token"].allSatisfy(message.contains)
     }
 }
 

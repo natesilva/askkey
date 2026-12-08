@@ -5,8 +5,9 @@ struct Add: ParsableCommand {
     static let configuration = CommandConfiguration(
         abstract: "Store a secret.",
         discussion: """
-            The value is read from a hidden prompt, or from standard input when it \
-            is not a terminal. One final newline is removed.
+            The value is read from a hidden prompt, which asks for it twice, or from \
+            standard input when it is not a terminal. One final newline is removed \
+            from standard input.
 
             Names are not confidential. Any process can list them, so do not put \
             secret data in a name.

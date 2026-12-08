@@ -9,7 +9,15 @@ public enum SecretInput {
         if isatty(STDIN_FILENO) == 0 {
             return try value(fromPipe: FileHandle.standardInput.readToEnd() ?? Data())
         }
-        return try value(fromTerminal: prompt("Value for \(name): "))
+        return try typedTwice(for: name, ask: prompt)
+    }
+
+    static func typedTwice(for name: SecretName, ask: (String) throws -> Data) throws -> Data {
+        let first = try value(fromTerminal: ask("Value for \(name): "))
+        guard try ask("Type it again: ") == first else {
+            throw AskKeyError(.invalidInput, "the values do not match. Nothing was stored")
+        }
+        return first
     }
 
     static func value(fromPipe data: Data) throws -> Data {

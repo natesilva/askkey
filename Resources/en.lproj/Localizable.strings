@@ -1,0 +1,23 @@
+/* Approval dialogs. macOS shows each text after "<app> is trying to " and adds a period. */
+"dialog.get" = "read this secret:\n\n%@\n\nThe calling program receives the value";
+"dialog.replace" = "replace this secret:\n\n%@\n\nThe old value is lost";
+"dialog.delete" = "delete this secret:\n\n%@\n\nYou cannot undo this";
+"dialog.exec.one" = "run a program with this secret:\n\n%@\n\nProgram: %@";
+"dialog.exec.many" = "run a program with these secrets:\n\n%@\n\nProgram: %@";
+"dialog.exec.arguments" = "\nArguments: ";
+"dialog.exec.end.one" = "\n\nThe program receives the value";
+"dialog.exec.end.many" = "\n\nThe program receives the values";
+"dialog.exec.omitted" = " [%lld more characters not shown]";
+
+/* Window */
+"Command Line Tool" = "Command Line Tool";
+"Reading your shell's PATH…" = "Reading your shell's PATH…";
+"To install, move askkey.app to the Applications folder and open it again." = "To install, move askkey.app to the Applications folder and open it again.";
+"Your PATH has no ~/.local/bin or ~/bin. To install in /usr/local/bin, move askkey.app to /Applications and open it again." = "Your PATH has no ~/.local/bin or ~/bin. To install in /usr/local/bin, move askkey.app to /Applications and open it again.";
+"Your PATH has no ~/.local/bin or ~/bin, so macOS will ask for an administrator password." = "Your PATH has no ~/.local/bin or ~/bin, so macOS will ask for an administrator password.";
+"Install Command Line Tool" = "Install Command Line Tool";
+"not installed" = "not installed";
+"installed" = "installed";
+"points to another copy of askkey" = "points to another copy of askkey";
+"used by another program, not changed" = "used by another program, not changed";
+"installation failed" = "installation failed";

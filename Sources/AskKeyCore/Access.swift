@@ -1,3 +1,5 @@
+import Foundation
+
 public enum Access: Sendable {
     case get(SecretName)
     case exec([SecretName], program: String, arguments: [String])
@@ -14,22 +16,41 @@ public enum Access: Sendable {
         }
     }
 
-    func reason() throws -> String {
+    // The system puts "<app> is trying to " before the reason and a period after it.
+    // Each reason ends with a sentence, so that the period does not follow a name or an argument.
+    func reason(in bundle: Bundle = .app) throws -> String {
+        func text(_ key: StaticString, _ english: String.LocalizationValue) -> String {
+            String(localized: key, defaultValue: english, bundle: bundle)
+        }
         switch self {
         case .get(let name):
-            return try fitting("give the value of \(name) to the calling process")
+            return try fitting(
+                text("dialog.get", "read this secret:\n\n\(name.description)\n\nThe calling program receives the value"))
         case .replace(let name):
-            return try fitting("replace the value of \(name)")
+            return try fitting(
+                text("dialog.replace", "replace this secret:\n\n\(name.description)\n\nThe old value is lost"))
         case .delete(let name):
-            return try fitting("delete the secret \(name)")
+            return try fitting(
+                text("dialog.delete", "delete this secret:\n\n\(name.description)\n\nYou cannot undo this"))
         case .exec(let names, let program, let arguments):
-            let list = names.map(\.description).joined(separator: ", ")
-            let head = "give \(list) to \(Self.shown(program))"
+            let list = names.map(\.description).joined(separator: "\n")
+            let path = Self.shown(program)
+            let one = names.count == 1
+            let head =
+                one
+                ? text("dialog.exec.one", "run a program with this secret:\n\n\(list)\n\nProgram: \(path)")
+                : text("dialog.exec.many", "run a program with these secrets:\n\n\(list)\n\nProgram: \(path)")
+            let end =
+                one
+                ? text("dialog.exec.end.one", "\n\nThe program receives the value")
+                : text("dialog.exec.end.many", "\n\nThe program receives the values")
             guard !arguments.isEmpty else {
-                return try fitting(head)
+                return try fitting(head + end)
             }
             return try shortening(
-                head + " with arguments: ", arguments.map(Self.shown).joined(separator: " "))
+                head + text("dialog.exec.arguments", "\nArguments: "),
+                arguments.map(Self.shown).joined(separator: " "), end
+            ) { text("dialog.exec.omitted", " [\($0) more characters not shown]") }
         }
     }
 
@@ -40,16 +61,17 @@ public enum Access: Sendable {
         return text
     }
 
-    private func shortening(_ head: String, _ tail: String) throws -> String {
-        if head.count + tail.count <= Self.reasonLimit {
-            return head + tail
+    private func shortening(
+        _ head: String, _ middle: String, _ end: String, mark: (Int) -> String
+    ) throws -> String {
+        if head.count + middle.count + end.count <= Self.reasonLimit {
+            return head + middle + end
         }
-        func mark(_ omitted: Int) -> String { " [\(omitted) more characters not shown]" }
-        let kept = Self.reasonLimit - head.count - mark(tail.count).count
+        let kept = Self.reasonLimit - head.count - end.count - mark(middle.count).count
         guard kept >= 0 else {
             throw tooLong
         }
-        return head + tail.prefix(kept) + mark(tail.count - kept)
+        return head + middle.prefix(kept) + mark(middle.count - kept) + end
     }
 
     private var tooLong: AskKeyError {

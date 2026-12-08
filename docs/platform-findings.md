@@ -86,3 +86,5 @@ macOS 15.6.1 VM, no enrolled fingerprint:
 - `do shell script ... with administrator privileges` through `NSAppleScript` works from a hardened Developer ID app. Cancel returns error -128.
 - With `LSUIElement` set, the window opened behind other windows, also when the app was switched to a normal activation policy at run time (macOS 15.6.1). Without the setting it opens in front.
 - The administrator prompt on macOS 15.6.1 names `askkey` and has the buttons Cancel and OK.
+
+- Line breaks in the reason text of an approval dialog are shown (2026-12-08).

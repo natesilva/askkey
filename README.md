@@ -9,13 +9,13 @@ With the `security` command, any process of your user can read a keychain item a
 The development build is installed as `askkey-dev`. The examples use `askkey`.
 
 ```sh
-askkey add github-token                      # type the value at a hidden prompt
+askkey add github-token                      # type the value twice at a hidden prompt
 printf '%s' 'value' | askkey add api-key     # or give it on standard input
 askkey list                                  # names and policies, no dialog
 askkey get github-token                      # writes the value to standard output
 askkey exec --env GH_TOKEN=github-token -- sh -c 'test -n "$GH_TOKEN" && echo set'
 printf '%s' 'new' | askkey add api-key --replace
-askkey rm api-key
+askkey remove api-key
 ```
 
 `exec` runs a program with secrets in its environment, so that a value does not appear in your terminal or in the transcript of an AI agent. Repeat `--env` to give several secrets. One dialog covers all of them.
@@ -54,7 +54,7 @@ Each secret has one policy, which you select when you add it.
 askkey guarantees one thing: **no stored value is released without your approval.** The dialog on your Mac names the secrets.
 
 - **Read each dialog.** Any process can run askkey and hope that you approve. Read every name in it, and cancel a dialog that you do not expect.
-- **Adding needs no approval.** A process can create a secret under a name before you do, with the policy and value that it chooses. If `add` says that a name exists and you did not add it, delete it with `rm` first. Do not use `--replace`, which keeps the policy.
+- **Adding needs no approval.** A process can create a secret under a name before you do, with the policy and value that it chooses. If `add` says that a name exists and you did not add it, delete it with `remove` first. Do not use `--replace`, which keeps the policy.
 - **A watch approval is blind.** A process can ask while you are away from the screen, also to delete a secret or to replace its value. Use `--biometry-only` for a secret that must be approved at the Mac with a fingerprint.
 - **The caller is not identified.** A dialog does not say which process asked. A request that arrives over SSH appears on the screen of your Mac and looks the same as a local request.
 - **A released value is not protected.** The program that receives it can keep or send it. While an `exec` program runs, other processes of your user can possibly read its environment.

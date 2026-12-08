@@ -3,8 +3,8 @@ import AskKeyCore
 
 struct Remove: ParsableCommand {
     static let configuration = CommandConfiguration(
-        commandName: "rm",
-        abstract: "Delete a secret after you approve."
+        abstract: "Delete a secret after you approve.",
+        aliases: ["rm"]
     )
 
     @Argument(help: "The name of the secret.")
