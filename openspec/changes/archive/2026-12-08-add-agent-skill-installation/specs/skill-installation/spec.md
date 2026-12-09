@@ -1,3 +1,7 @@
+## Purpose
+
+Defines the skill file in the app, and how the app window installs it for AI agents.
+
 ## ADDED Requirements
 
 ### Requirement: The app contains the skill
