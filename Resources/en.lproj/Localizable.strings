@@ -11,7 +11,7 @@
 "dialog.exec.omitted" = " [%lld more characters not shown]";
 
 /* Window */
-"Keychain secrets that are released only when you approve." = "Keychain secrets that are released only when you approve.";
+"Keychain secrets that scripts and agents cannot read until you approve." = "Keychain secrets that scripts and agents cannot read until you approve.";
 "Reading your shell's PATH…" = "Reading your shell's PATH…";
 "Command Line Tool" = "Command Line Tool";
 "Type %@ in a terminal." = "Type %@ in a terminal.";

@@ -56,7 +56,7 @@ struct SetupPage: View {
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
                 Text(verbatim: "askkey").font(.title2.bold())
-                Text("Keychain secrets that are released only when you approve.")
+                Text("Keychain secrets that scripts and agents cannot read until you approve.")
                     .foregroundStyle(.secondary)
             }
             Spacer()

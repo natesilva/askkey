@@ -1,6 +1,6 @@
 # askkey
 
-Keychain secrets that macOS releases only after you approve. Each use shows a Touch ID dialog that names the secrets. This project is in development and has no release yet.
+Keychain secrets that scripts and agents cannot read until you approve. Each use shows a dialog that names the secrets. This project is in development and has no release yet.
 
 With the `security` command, any process of your user can read a keychain item after you select "Always Allow". askkey stores its own items, and macOS itself requires your approval before it releases one.
 
