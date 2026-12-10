@@ -3,12 +3,12 @@
 "dialog.replace" = "replace this secret:\n\n%@\n\nThe old value is lost";
 "dialog.delete" = "delete this secret:\n\n%@\n\nYou cannot undo this";
 "dialog.show" = "show this secret:\n\n%@\n\nThe value appears in the askkey window or on the clipboard";
-"dialog.exec.one" = "run a program with this secret:\n\n%@\n\nProgram: %@";
-"dialog.exec.many" = "run a program with these secrets:\n\n%@\n\nProgram: %@";
-"dialog.exec.arguments" = "\nArguments: ";
-"dialog.exec.end.one" = "\n\nThe program receives the value";
-"dialog.exec.end.many" = "\n\nThe program receives the values";
-"dialog.exec.omitted" = " [%lld more characters not shown]";
+"dialog.run.one" = "run a program with this secret:\n\n%@\n\nProgram: %@";
+"dialog.run.many" = "run a program with these secrets:\n\n%@\n\nProgram: %@";
+"dialog.run.arguments" = "\nArguments: ";
+"dialog.run.end.one" = "\n\nThe program receives the value";
+"dialog.run.end.many" = "\n\nThe program receives the values";
+"dialog.run.omitted" = " [%lld more characters not shown]";
 
 /* Window */
 "Keychain secrets that scripts and agents cannot read until you approve." = "Keychain secrets that scripts and agents cannot read until you approve.";

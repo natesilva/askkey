@@ -8,11 +8,11 @@ private func names(_ raw: [String]) throws -> [SecretName] {
 }
 
 private func reason(_ arguments: [String], program: String = "/opt/bin/gh") throws -> String {
-    try Access.exec(try names(["github-token"]), program: program, arguments: arguments).reason()
+    try Access.run(try names(["github-token"]), program: program, arguments: arguments).reason()
 }
 
-@Test func execReasonNamesSecretsThenProgramThenArguments() throws {
-    let access = Access.exec(try names(["a", "b"]), program: "/opt/bin/gh", arguments: ["pr", "create"])
+@Test func runReasonNamesSecretsThenProgramThenArguments() throws {
+    let access = Access.run(try names(["a", "b"]), program: "/opt/bin/gh", arguments: ["pr", "create"])
 
     #expect(try access.reason() == 
             "run a program with these secrets:\n\na\nb\n\nProgram: /opt/bin/gh\nArguments: pr create\n\nThe program receives the values")
@@ -50,7 +50,7 @@ func escapesArguments(_ argument: String, _ expected: String) throws {
     let many = try names((0..<5).map { "\($0)" + String(repeating: "n", count: 120) })
 
     #expect(throws: AskKeyError.self) {
-        try Access.exec(many, program: "/bin/ls", arguments: []).reason()
+        try Access.run(many, program: "/bin/ls", arguments: []).reason()
     }
 }
 
@@ -69,7 +69,7 @@ func mapsApprovalFailures(_ code: LAError.Code, _ expected: AskKeyError.Status) 
 }
 
 @Test func escapesEverySpaceAfterTheFirst() throws {
-    let access = Access.exec([try SecretName("a")], program: "/bin/ls", arguments: ["x   y"])
+    let access = Access.run([try SecretName("a")], program: "/bin/ls", arguments: ["x   y"])
 
     #expect(try access.reason().contains("\"x \\x20\\x20y\"\n\n"))
 }

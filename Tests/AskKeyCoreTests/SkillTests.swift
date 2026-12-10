@@ -17,13 +17,13 @@ private func document() throws -> String {
 }
 
 @Test(arguments: [
-    "Prefer `exec` to `get`",
+    "Prefer `run` to `get`",
     "Use `askkey get` only to pipe the value directly into a program",
     "Keep secret values out of your output and out of files",
     "tell the user the exact command and the secret names",
     "stop and ask the user. Do not retry",
     "Never look for another way to get a secret",
-    "`exec` keeps a value out of your transcript. It gives no other protection",
+    "`run` keeps a value out of your transcript. It gives no other protection",
     "cancel any dialog that they did not expect",
     "Values are single-line text",
     "A credential with line breaks, such as a private key, does not fit",
@@ -50,8 +50,8 @@ func skillContains(_ instruction: String) throws {
     #expect(AskKeyCommand.helpMessage().contains("askkey --skill"))
 }
 
-@Test func addTakesNoBiometryOnlyOption() {
+@Test func setTakesNoBiometryOnlyOption() {
     #expect(throws: (any Error).self) {
-        try AskKeyCommand.parseAsRoot(["add", "--biometry-only", "token"])
+        try AskKeyCommand.parseAsRoot(["set", "--biometry-only", "token"])
     }
 }

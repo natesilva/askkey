@@ -6,8 +6,8 @@ import Testing
 private func request(
     env: [String] = ["TOKEN=token"], command: [String] = ["ls"],
     searchPath: String = "/usr/bin:/bin", directory: String = "/"
-) throws -> ExecRequest {
-    try ExecRequest(env: env, command: command, searchPath: searchPath, directory: directory)
+) throws -> RunRequest {
+    try RunRequest(env: env, command: command, searchPath: searchPath, directory: directory)
 }
 
 @Test func resolvesAProgramFromTheSearchPath() throws {

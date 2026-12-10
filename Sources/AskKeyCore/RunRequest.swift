@@ -1,6 +1,6 @@
 import Foundation
 
-public struct ExecRequest {
+public struct RunRequest {
     public struct Variable: Equatable {
         public let variable: String
         public let secret: SecretName
@@ -14,7 +14,7 @@ public struct ExecRequest {
     public var access: Access {
         var seen: Set<SecretName> = []
         let names = variables.map(\.secret).filter { seen.insert($0).inserted }
-        return .exec(names, program: program, arguments: arguments)
+        return .run(names, program: program, arguments: arguments)
     }
 
     public init(env: [String], command: [String], searchPath: String, directory: String) throws {

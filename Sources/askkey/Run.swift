@@ -2,11 +2,11 @@ import ArgumentParser
 import AskKeyCore
 import Foundation
 
-struct Exec: ParsableCommand {
+struct Run: ParsableCommand {
     static let configuration = CommandConfiguration(
         abstract: "Run a program with secrets in its environment after you approve.",
         discussion: """
-            Example: askkey exec --env GH_TOKEN=github-token -- gh pr create
+            Example: askkey run --env GH_TOKEN=github-token -- gh pr create
 
             Other processes of your user can possibly read the environment of the \
             program while it runs.
@@ -21,7 +21,7 @@ struct Exec: ParsableCommand {
 
     func run() throws {
         let inherited = ProcessInfo.processInfo.environment
-        let request = try ExecRequest(
+        let request = try RunRequest(
             env: env,
             command: command,
             searchPath: inherited["PATH"] ?? "/usr/bin:/bin",

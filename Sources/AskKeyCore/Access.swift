@@ -2,7 +2,7 @@ import Foundation
 
 public enum Access: Sendable {
     case get(SecretName)
-    case exec([SecretName], program: String, arguments: [String])
+    case run([SecretName], program: String, arguments: [String])
     case replace(SecretName)
     case delete(SecretName)
     case show(SecretName)
@@ -13,7 +13,7 @@ public enum Access: Sendable {
     var names: [SecretName] {
         switch self {
         case .get(let name), .replace(let name), .delete(let name), .show(let name): [name]
-        case .exec(let names, _, _): names
+        case .run(let names, _, _): names
         }
     }
 
@@ -38,25 +38,25 @@ public enum Access: Sendable {
                 text(
                     "dialog.show",
                     "show this secret:\n\n\(name.description)\n\nThe value appears in the askkey window or on the clipboard"))
-        case .exec(let names, let program, let arguments):
+        case .run(let names, let program, let arguments):
             let list = names.map(\.description).joined(separator: "\n")
             let path = Self.shown(program)
             let one = names.count == 1
             let head =
                 one
-                ? text("dialog.exec.one", "run a program with this secret:\n\n\(list)\n\nProgram: \(path)")
-                : text("dialog.exec.many", "run a program with these secrets:\n\n\(list)\n\nProgram: \(path)")
+                ? text("dialog.run.one", "run a program with this secret:\n\n\(list)\n\nProgram: \(path)")
+                : text("dialog.run.many", "run a program with these secrets:\n\n\(list)\n\nProgram: \(path)")
             let end =
                 one
-                ? text("dialog.exec.end.one", "\n\nThe program receives the value")
-                : text("dialog.exec.end.many", "\n\nThe program receives the values")
+                ? text("dialog.run.end.one", "\n\nThe program receives the value")
+                : text("dialog.run.end.many", "\n\nThe program receives the values")
             guard !arguments.isEmpty else {
                 return try fitting(head + end)
             }
             return try shortening(
-                head + text("dialog.exec.arguments", "\nArguments: "),
+                head + text("dialog.run.arguments", "\nArguments: "),
                 arguments.map(Self.shown).joined(separator: " "), end
-            ) { text("dialog.exec.omitted", " [\($0) more characters not shown]") }
+            ) { text("dialog.run.omitted", " [\($0) more characters not shown]") }
         }
     }
 

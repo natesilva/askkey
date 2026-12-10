@@ -9,16 +9,16 @@ With the `security` command, any process of your user can read a keychain item a
 The development build is installed as `askkey-dev`. The examples use `askkey`.
 
 ```sh
-askkey add github-token                      # type the value twice at a hidden prompt
-printf '%s' 'value' | askkey add api-key     # or give it on standard input
+askkey set github-token                      # type the value twice at a hidden prompt
+printf '%s' 'value' | askkey set api-key     # or give it on standard input
 askkey list                                  # names, no dialog
 askkey get github-token                      # writes the value to standard output
-askkey exec --env GH_TOKEN=github-token -- sh -c 'test -n "$GH_TOKEN" && echo set'
-printf '%s' 'new' | askkey add api-key --replace
-askkey remove api-key
+askkey run --env GH_TOKEN=github-token -- sh -c 'test -n "$GH_TOKEN" && echo set'
+printf '%s' 'new' | askkey set api-key       # replaces the value of api-key after you approve
+askkey remove api-key                        # also: askkey rm api-key, askkey delete api-key
 ```
 
-`exec` runs a program with secrets in its environment, so that a value does not appear in your terminal or in the transcript of an AI agent. Repeat `--env` to give several secrets. One dialog covers all of them.
+`run` runs a program with secrets in its environment, so that a value does not appear in your terminal or in the transcript of an AI agent. Repeat `--env` to give several secrets. One dialog covers all of them.
 
 A name has 1 to 128 ASCII letters, digits, `.`, `_`, `/`, or `-`, and does not start with `-`.
 
@@ -43,7 +43,7 @@ The sort control is next to the add button. It sorts by Name, Created, or Modifi
 
 The detail pane shows the creation date and the modification date of the selected secret. The modification date is the time of the last value replacement.
 
-Values are single-line text. The window value fields keep one line, and pasted line breaks are not kept. `askkey add` rejects a value with line breaks, NUL characters, or bytes that are not text.
+Values are single-line text. The window value fields keep one line, and pasted line breaks are not kept. `askkey set` rejects a value with line breaks, NUL characters, or bytes that are not text.
 
 While you have no secrets, the window shows the steps to install the command line tool and the agent skill. To see those steps later, select **Setup** at the bottom of the sidebar.
 
@@ -72,30 +72,29 @@ macOS decides how you approve. It offers Touch ID, your login password, and Appl
 askkey guarantees one thing: **no stored value is released without your approval.** The dialog on your Mac names the secrets.
 
 - **Read each dialog.** Any process can run askkey and hope that you approve. Read every name in it, and cancel a dialog that you do not expect.
-- **Adding needs no approval.** A process can create a secret under a name before you do, with a value that it chooses. If `add` says that a name exists and you did not add it, delete it with `remove` first. Do not use `--replace`. A process that can control the window can also add a secret there.
+- **Adding needs no approval.** A process can create a secret under a name before you do, with a value that it chooses. If `askkey set NAME` shows a replace dialog for a secret that you did not store, cancel it, run `askkey remove NAME`, then run `askkey set NAME` again. A process that can control the window can also add a secret there.
 - **A shown value can be captured.** A screenshot, a screen recording, or a process with Accessibility permission can read a value that the window shows. The window hides the value, but it cannot prevent a capture.
 - **A copied value stays on the clipboard.** Other processes can read the clipboard, and a clipboard history app may keep a copy. The window does not clear the clipboard. It keeps the value on this Mac and marks it as concealed, which history apps usually skip.
 - **A watch approval is blind.** The watch shows only the name of your Mac and the askkey icon. It does not show which secret or operation you approve. A process can ask while you are away from the screen, also to delete a secret or to replace its value. If you did not expect a request, do not approve it.
 - **The caller is not identified.** A dialog does not say which process asked. A request that arrives over SSH appears on the screen of your Mac and looks the same as a local request.
-- **A released value is not protected.** The program that receives it can keep or send it. While an `exec` program runs, other processes of your user can possibly read its environment.
-- **The program is not verified.** The caller of `exec` controls the environment, the working directory, and the configuration of the program, and can change files in locations that your user can write. For example, a changed `GH_HOST` sends a token elsewhere, and the dialog looks the same. askkey removes only `DYLD_` variables.
-- **The installed files can be replaced.** A process of your user can replace the app or its link. A replacement cannot read stored secrets itself, but it can capture a value that you type into `add`, run the signed program for a `get` at a time when you expect a dialog and keep the output, and change the instructions that `--skill` prints.
+- **A released value is not protected.** The program that receives it can keep or send it. While a `run` program runs, other processes of your user can possibly read its environment.
+- **The program is not verified.** The caller of `run` controls the environment, the working directory, and the configuration of the program, and can change files in locations that your user can write. For example, a changed `GH_HOST` sends a token elsewhere, and the dialog looks the same. askkey removes only `DYLD_` variables.
+- **The installed files can be replaced.** A process of your user can replace the app or its link. A replacement cannot read stored secrets itself, but it can capture a value that you type into `set`, run the signed program for a `get` at a time when you expect a dialog and keep the output, and change the instructions that `--skill` prints.
 - **Your password can approve.** A process with Accessibility permission that knows your password can possibly type it into the dialog.
 - **Names are not confidential.** Any process can list them. Keychain Access also shows them, and a process that is permitted to control Keychain Access can delete them there without an approval.
 - **Your signing identity matters.** A process that can sign programs with your developer certificate can make one that uses askkey's items. macOS still asks you, but that program writes the dialog text.
 
 ## Exit statuses
 
-Messages from askkey start with `askkey:`. After `exec` starts a program, the status is that of the program.
+Messages from askkey start with `askkey:`. After `run` starts a program, the status is that of the program.
 
 | Status | Meaning |
 |---|---|
 | 0 | success |
 | 64 | invalid input |
-| 65 | the secret can no longer be read; delete it and add it again |
+| 65 | the secret can no longer be read; delete it and set it again |
 | 66 | there is no secret with that name |
 | 69 | approval is not possible |
-| 73 | the name already exists |
 | 75 | no answer within 60 seconds |
 | 77 | you did not approve |
 | 1 | another failure |

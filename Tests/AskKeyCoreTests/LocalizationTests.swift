@@ -11,9 +11,9 @@ private let resources = URL(filePath: #filePath).appending(path: "../../../Resou
     let long = [String(repeating: "x", count: 2000)]
     let accesses: [Access] = [
         .get(name), .replace(name), .delete(name), .show(name),
-        .exec([name], program: "/bin/ls", arguments: []),
-        .exec([name], program: "/bin/ls", arguments: long),
-        .exec([name, try SecretName("b")], program: "/bin/ls", arguments: ["-l"]),
+        .run([name], program: "/bin/ls", arguments: []),
+        .run([name], program: "/bin/ls", arguments: long),
+        .run([name, try SecretName("b")], program: "/bin/ls", arguments: ["-l"]),
     ]
     for access in accesses {
         #expect(try access.reason(in: bundle) == access.reason())
@@ -21,8 +21,8 @@ private let resources = URL(filePath: #filePath).appending(path: "../../../Resou
 }
 
 @Test(arguments: [
-    "get", "replace", "delete", "show", "exec.one", "exec.many", "exec.arguments", "exec.end.one", "exec.end.many",
-    "exec.omitted",
+    "get", "replace", "delete", "show", "run.one", "run.many", "run.arguments", "run.end.one", "run.end.many",
+    "run.omitted",
 ])
 func englishStringsFileHasEveryDialogText(_ name: String) throws {
     let bundle = try #require(Bundle(url: resources))

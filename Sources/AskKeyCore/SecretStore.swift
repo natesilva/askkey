@@ -33,7 +33,15 @@ public struct SecretStore: Sendable {
 
         // The index entry stays, so that `remove` can reach a protected item that had no entry.
         if result == .duplicate {
-            throw AskKeyError(.nameExists, "'\(name)' already exists. Run 'askkey remove \(name)', then add it again")
+            throw AskKeyError.nameExists(name)
+        }
+    }
+
+    public func set(_ name: SecretName, value: Data) throws {
+        do {
+            try add(name, value: value)
+        } catch let error as AskKeyError where error.status == .nameExists {
+            try replace(name, value: value)
         }
     }
 
@@ -46,7 +54,7 @@ public struct SecretStore: Sendable {
         for name in access.names {
             guard let value = try keychain.readProtected(name, context: context) else {
                 throw AskKeyError(
-                    .unreadable, "'\(name)' can no longer be read. Run 'askkey remove \(name)', then add it again")
+                    .unreadable, "'\(name)' can no longer be read. Run 'askkey remove \(name)', then set it again")
             }
             values[name] = value
         }
@@ -81,12 +89,6 @@ public struct SecretStore: Sendable {
         let index = Set(try keychain.index().map(\.name))
         for name in names where !index.contains(name) {
             throw AskKeyError(.unknownName, "there is no secret named '\(name)'")
-        }
-    }
-
-    public func requireAbsent(_ name: SecretName) throws {
-        if try keychain.index().contains(where: { $0.name == name }) {
-            throw AskKeyError.nameExists(name)
         }
     }
 

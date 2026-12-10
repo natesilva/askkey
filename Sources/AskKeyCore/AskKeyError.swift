@@ -25,10 +25,6 @@ extension AskKeyError {
     static func nameExists(_ name: SecretName) -> AskKeyError {
         AskKeyError(
             .nameExists,
-            """
-            '\(name)' already exists. \
-            If you did not add it, run 'askkey remove \(name)', then add it again. \
-            To replace its value, run 'askkey add --replace \(name)'
-            """)
+            "'\(name)' already exists")
     }
 }

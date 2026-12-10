@@ -1,9 +1,10 @@
 import ArgumentParser
 import AskKeyCore
 
-struct Add: ParsableCommand {
+struct SetCommand: ParsableCommand {
     static let configuration = CommandConfiguration(
-        abstract: "Store a secret.",
+        commandName: "set",
+        abstract: "Store a secret, or replace its value when the name exists.",
         discussion: """
             The value is read from a hidden prompt, which asks for it twice, or from \
             standard input when it is not a terminal. One final newline is removed \
@@ -18,18 +19,9 @@ struct Add: ParsableCommand {
     @Argument(help: "The name of the secret.")
     var name: String
 
-    @Flag(help: "Replace the value of an existing secret after you approve.")
-    var replace = false
-
     func run() throws {
         let name = try SecretName(name)
         let store = try openStore()
-        if replace {
-            try store.requireExisting([name])
-            try store.replace(name, value: SecretInput.read(for: name))
-            return
-        }
-        try store.requireAbsent(name)
-        try store.add(name, value: SecretInput.read(for: name))
+        try store.set(name, value: SecretInput.read(for: name))
     }
 }

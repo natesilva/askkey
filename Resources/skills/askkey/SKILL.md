@@ -13,10 +13,10 @@ approves a dialog that names it. You cannot approve it for them.
 1. Run `askkey list` to find the name. It shows no dialog.
 2. Before you run a command that shows a dialog, tell the user the exact command and the
    secret names. Then run it.
-3. Prefer `exec` to `get`:
+3. Prefer `run` to `get`:
 
    ```sh
-   askkey exec --env GH_TOKEN=github-token -- gh pr create
+   askkey run --env GH_TOKEN=github-token -- gh pr create
    ```
 
    Repeat `--env` for more secrets. One dialog covers them all, so use one command
@@ -35,29 +35,28 @@ The command waits up to 60 seconds for the user. Allow for that in your time lim
   retry the command.
 - Never look for another way to get a secret that was not released. This includes the
   `security` command, configuration files, shell history, and other processes.
-- Do not add, replace, or delete a secret unless the user asks. To add one, ask the user to
-  run `askkey add NAME` and type the value there. Do not ask for the value in the chat.
-- Values are single-line text. `askkey add` rejects values with line breaks, NUL characters, or
+- Do not store, replace, or delete a secret unless the user asks. To store one, ask the user to
+  run `askkey set NAME` and type the value there. Do not ask for the value in the chat.
+- Values are single-line text. `askkey set` rejects values with line breaks, NUL characters, or
   bytes that are not text. A credential with line breaks, such as a private key, does not fit.
 
 ## Limits
 
-`exec` keeps a value out of your transcript. It gives no other protection: the program that
+`run` keeps a value out of your transcript. It gives no other protection: the program that
 receives the value can print, store, or send it, and other processes can possibly read its
 environment. Tell the user to cancel any dialog that they did not expect.
 
 ## Exit statuses
 
-Messages from askkey start with `askkey:`. After `exec` starts the program, the exit status
+Messages from askkey start with `askkey:`. After `run` starts the program, the exit status
 is the program's own. A status without an `askkey:` message therefore comes from the program.
 
 | Status | Meaning | What to do |
 |---|---|---|
 | 64 | invalid input | correct the command |
-| 65 | the secret can no longer be read | ask the user to delete it and add it again |
+| 65 | the secret can no longer be read | ask the user to delete it and set it again |
 | 66 | there is no secret with that name | check `askkey list` |
 | 69 | approval is not possible now | stop and tell the user |
-| 73 | the name already exists | stop and ask the user |
 | 75 | no answer within 60 seconds | stop and ask the user, do not retry |
 | 77 | the user did not approve | stop and ask the user, do not retry |
 | 1 | another failure | report the message |
