@@ -59,7 +59,8 @@ icons=build/AppIcon
 rm -rf $icons
 mkdir -p $icons
 xcrun actool --compile $icons --platform macosx --minimum-deployment-target $deployment \
-  --app-icon AppIcon --output-partial-info-plist $icons/Info.plist Resources/AppIcon.icon
+  --app-icon AppIcon --output-partial-info-plist $icons/Info.plist Resources/AppIcon.icon \
+  >/dev/null
 cp -R $icons/Assets.car $icons/AppIcon.icns $app/Contents/Resources/
 
 plist=$app/Contents/Info.plist
