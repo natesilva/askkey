@@ -27,7 +27,6 @@
 "Copyright © 2026 %@" = "Copyright © 2026 %@";
 "Agent Skill" = "Agent Skill";
 "Please move askkey to the Applications folder to install agent skills." = "Please move askkey to the Applications folder to install agent skills.";
-"Install Agent Skill" = "Install Agent Skill";
 "Installed" = "Installed";
 "Links to another copy of askkey" = "Links to another copy of askkey";
 "%@ already exists and is not changed." = "%@ already exists and is not changed.";

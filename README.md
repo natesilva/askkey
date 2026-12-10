@@ -51,7 +51,7 @@ The window shows only the secrets of its own build. The development build and th
 
 ## AI agents
 
-askkey has a skill with instructions for AI agents. To install it, open askkey from an Applications folder, select your agents, and click **Install Agent Skill**.
+askkey has a skill with instructions for AI agents. To install it, open askkey from an Applications folder and turn on the skill for each agent that you use. To uninstall it for one agent, turn the skill off.
 
 | Choice | Link that is created |
 |---|---|

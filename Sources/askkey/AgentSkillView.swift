@@ -7,8 +7,7 @@ struct AgentSkillView: View {
         home: FileManager.default.homeDirectoryForCurrentUser.path)
 
     @State private var installations: [AgentSkill.Installation] = []
-    @State private var selection: Set<AgentSkill.Destination> = []
-    @State private var failures: [String] = []
+    @State private var failures: [AgentSkill.Destination: Error] = [:]
 
     var body: some View {
         Group {
@@ -22,48 +21,41 @@ struct AgentSkillView: View {
 
     @ViewBuilder private func content(for skill: AgentSkill) -> some View {
         VStack(alignment: .leading, spacing: 6) {
-            ForEach(installations, id: \.destination) { row($0) }
+            ForEach(installations, id: \.destination) { row($0, skill: skill) }
         }
         .onAppear { installations = skill.installations }
-        if installations.contains(where: \.isInstallable) {
-            Button("Install Agent Skill") { install(skill) }
-                .disabled(selection.isEmpty)
-        }
-        ForEach(failures, id: \.self) { Text($0).foregroundStyle(.red) }
     }
 
-    @ViewBuilder private func row(_ installation: AgentSkill.Installation) -> some View {
+    @ViewBuilder private func row(_ installation: AgentSkill.Installation, skill: AgentSkill) -> some View {
         let destination = installation.destination
         VStack(alignment: .leading, spacing: 2) {
-            if installation.state == .installed {
-                Label {
-                    Text(verbatim: destination.agents)
-                } icon: {
-                    Image(systemName: "checkmark.circle.fill").foregroundStyle(.green)
-                }
-                .accessibilityValue(Text("Installed"))
-            } else {
-                Toggle(isOn: isSelected(destination)) { Text(verbatim: destination.agents) }
-                    .disabled(!installation.isInstallable)
+            Toggle(isOn: isInstalled(installation, skill: skill)) {
+                Text(verbatim: destination.agents)
             }
+            .disabled(installation.state == .foreign)
             if installation.state == .stale {
                 caption(Text("Links to another copy of askkey"))
             } else if installation.state == .foreign {
                 let path = (installation.path as NSString).abbreviatingWithTildeInPath
                 caption(Text("\(path) already exists and is not changed."))
             }
+            if let failure = failures[destination] {
+                Text(failure.localizedDescription).foregroundStyle(.red)
+            }
         }
     }
 
-    private func isSelected(_ destination: AgentSkill.Destination) -> Binding<Bool> {
-        Binding {
-            selection.contains(destination)
-        } set: { selected in
-            if selected {
-                selection.insert(destination)
+    private func isInstalled(_ installation: AgentSkill.Installation, skill: AgentSkill) -> Binding<Bool> {
+        let destination = installation.destination
+        return Binding {
+            installation.state == .installed
+        } set: { on in
+            if on {
+                install(skill, destination)
             } else {
-                selection.remove(destination)
+                uninstall(skill, destination)
             }
+            installations = skill.installations
         }
     }
 
@@ -71,11 +63,16 @@ struct AgentSkillView: View {
         text.font(.callout).foregroundStyle(.secondary).multilineTextAlignment(.leading)
     }
 
-    private func install(_ skill: AgentSkill) {
-        failures = skill.install(selection)
-            .map { "\($0.key.agents): \($0.value.localizedDescription)" }
-            .sorted()
-        selection = []
-        installations = skill.installations
+    private func install(_ skill: AgentSkill, _ destination: AgentSkill.Destination) {
+        failures[destination] = skill.install([destination])[destination]
+    }
+
+    private func uninstall(_ skill: AgentSkill, _ destination: AgentSkill.Destination) {
+        do {
+            try skill.uninstall(destination)
+            failures[destination] = nil
+        } catch {
+            failures[destination] = error
+        }
     }
 }

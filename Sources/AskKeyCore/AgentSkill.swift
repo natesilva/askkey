@@ -71,6 +71,12 @@ public struct AgentSkill {
         return failures
     }
 
+    public func uninstall(_ destination: Destination) throws {
+        let installation = self.installation(destination)
+        guard installation.state == .installed else { return }
+        try FileManager.default.removeItem(atPath: installation.path)
+    }
+
     private func installation(_ destination: Destination) -> Installation {
         let path = "\(home)/\(destination.skillsDirectory)/askkey"
         let isCurrent = Self.resolved(path) == Self.resolved(source)
