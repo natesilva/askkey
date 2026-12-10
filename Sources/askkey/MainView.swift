@@ -35,10 +35,9 @@ struct SecretsSplitView: View {
                 }
                 .buttonStyle(.borderless)
                 .padding(.horizontal, 12)
-                .padding(.vertical, 8)
+                .padding(.vertical, 12)
             }
             .navigationSplitViewColumnWidth(min: 200, ideal: 240, max: 320)
-            .frame(minWidth: 200, idealWidth: 240, maxWidth: 320)
             .toolbar(removing: .sidebarToggle)
             .toolbar {
                 ToolbarItemGroup(placement: .primaryAction) {
