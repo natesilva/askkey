@@ -14,21 +14,21 @@ Every invocation that releases a value SHALL require a new approval. One approva
 - **THEN** the user sees a dialog each time
 
 #### Scenario: Several secrets
-- **WHEN** one `askkey exec` names two secrets
+- **WHEN** one `askkey run` names two secrets
 - **THEN** the user sees one dialog that names both
 
 ### Requirement: All inputs are checked before the dialog
 askkey SHALL check every secret name, option, and program before it shows a dialog.
 
 #### Scenario: One unknown name of two
-- **WHEN** an `exec` names one existing secret and one unknown secret
+- **WHEN** a `run` names one existing secret and one unknown secret
 - **THEN** askkey fails with status 66 without a dialog
 
 ### Requirement: The dialog describes the access
-The dialog SHALL show, in this order: the operation, every secret name, and for `exec` the absolute program path and then the arguments. Only arguments are shortened, with a mark that says so. Bytes outside printable ASCII, and each space that follows a space, MUST be escaped. A program path with a `.` or `..` component MUST be resolved to its physical path first.
+The dialog SHALL show, in this order: the operation, every secret name, and for `run` the absolute program path and then the arguments. Only arguments are shortened, with a mark that says so. Bytes outside printable ASCII, and each space that follows a space, MUST be escaped. A program path with a `.` or `..` component MUST be resolved to its physical path first.
 
 #### Scenario: Exec dialog
-- **WHEN** the user runs `askkey exec --env GH_TOKEN=github-token -- gh pr create`
+- **WHEN** the user runs `askkey run --env GH_TOKEN=github-token -- gh pr create`
 - **THEN** the dialog names `github-token`, then the absolute path of `gh`, then `pr create`
 
 #### Scenario: Layout
@@ -38,6 +38,10 @@ The dialog SHALL show, in this order: the operation, every secret name, and for 
 #### Scenario: Get dialog
 - **WHEN** the user runs `askkey get github-token`
 - **THEN** the dialog names `github-token` and says that the calling program receives the value
+
+#### Scenario: Set dialog when the value is replaced
+- **WHEN** the user sets a value for a secret name that exists
+- **THEN** the dialog names the secret and says that the value is replaced
 
 #### Scenario: Very long arguments
 - **WHEN** the arguments are too long for the dialog
@@ -73,8 +77,8 @@ The app SHALL have its own icon, which the system shows in the approval dialog a
 - **WHEN** the user approves
 - **THEN** standard output contains the value with no added newline
 
-### Requirement: Exec gives secrets to a child program
-`askkey exec` SHALL accept one or more `--env VAR=NAME` options and a command. After approval, it SHALL run the program at the path that the dialog showed, with the variables set. The exit status and standard streams MUST be those of the program. askkey MUST NOT print the values.
+### Requirement: Run gives secrets to a child program
+`askkey run` SHALL accept one or more `--env VAR=NAME` options and a command. After approval, it SHALL run the program at the path that the dialog showed, with the variables set. The exit status and standard streams MUST be those of the program. askkey MUST NOT print the values.
 
 #### Scenario: Approved
 - **WHEN** the user approves
@@ -88,18 +92,18 @@ The app SHALL have its own icon, which the system shows in the approval dialog a
 `VAR` in `--env VAR=NAME` MUST match `[A-Za-z_][A-Za-z0-9_]*`, MUST NOT start with `DYLD_`, and MUST NOT be given twice.
 
 #### Scenario: Loader variable as VAR
-- **WHEN** a caller runs `askkey exec --env DYLD_INSERT_LIBRARIES=notes -- gh`
+- **WHEN** a caller runs `askkey run --env DYLD_INSERT_LIBRARIES=notes -- gh`
 - **THEN** askkey fails with status 64 without a dialog
 
 ### Requirement: Dynamic loader variables are removed
-The environment that `askkey exec` gives to the program MUST NOT contain any variable that starts with `DYLD_`.
+The environment that `askkey run` gives to the program MUST NOT contain any variable that starts with `DYLD_`.
 
 #### Scenario: Inherited loader variable
-- **WHEN** a caller sets `DYLD_INSERT_LIBRARIES` and runs `askkey exec`
+- **WHEN** a caller sets `DYLD_INSERT_LIBRARIES` and runs `askkey run`
 - **THEN** the program does not receive that variable
 
 ### Requirement: Failures release nothing
-On any failure, askkey SHALL release no value, run no program, write a message that starts with `askkey:` to standard error, and exit with: 64 invalid input, 65 secret no longer readable, 66 unknown name, 69 approval not possible, 73 name exists, 75 time limit, 77 refused, 1 other.
+On any failure, askkey SHALL release no value, run no program, write a message that starts with `askkey:` to standard error, and exit with: 64 invalid input, 65 secret no longer readable, 66 unknown name, 69 approval not possible, 75 time limit, 77 refused, 1 other.
 
 #### Scenario: Refused
 - **WHEN** the user cancels the dialog
