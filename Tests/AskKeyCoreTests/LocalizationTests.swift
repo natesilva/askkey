@@ -10,7 +10,7 @@ private let resources = URL(filePath: #filePath).appending(path: "../../../Resou
     let name = try SecretName("a")
     let long = [String(repeating: "x", count: 2000)]
     let accesses: [Access] = [
-        .get(name), .replace(name), .delete(name),
+        .get(name), .replace(name), .delete(name), .show(name),
         .exec([name], program: "/bin/ls", arguments: []),
         .exec([name], program: "/bin/ls", arguments: long),
         .exec([name, try SecretName("b")], program: "/bin/ls", arguments: ["-l"]),
@@ -21,7 +21,7 @@ private let resources = URL(filePath: #filePath).appending(path: "../../../Resou
 }
 
 @Test(arguments: [
-    "get", "replace", "delete", "exec.one", "exec.many", "exec.arguments", "exec.end.one", "exec.end.many",
+    "get", "replace", "delete", "show", "exec.one", "exec.many", "exec.arguments", "exec.end.one", "exec.end.many",
     "exec.omitted",
 ])
 func englishStringsFileHasEveryDialogText(_ name: String) throws {

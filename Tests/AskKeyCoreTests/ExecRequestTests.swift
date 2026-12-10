@@ -56,6 +56,7 @@ func rejectsBadVariables(_ env: [String]) {
     }
 }
 
+
 @Test(arguments: ["/usr/bin/../../bin/ls", "./ls", "../bin/./ls"])
 func resolvesDotComponentsBeforeTheyAreShown(_ command: String) throws {
     #expect(try request(command: [command], directory: "/bin").program == "/bin/ls")

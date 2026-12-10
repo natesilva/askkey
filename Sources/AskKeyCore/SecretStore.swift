@@ -1,25 +1,26 @@
 import Foundation
 import Security
 
-public struct SecretStore {
+public struct SecretStore: Sendable {
     private let keychain: any Keychain
     private let approver: any Approver
-    private let accessControl: (Policy) throws -> SecAccessControl
+    private let accessControl: @Sendable () throws -> SecAccessControl
 
     public init(
         keychain: any Keychain,
         approver: any Approver = LocalApprover(),
-        accessControl: @escaping (Policy) throws -> SecAccessControl = makeAccessControl
+        accessControl: @escaping @Sendable () throws -> SecAccessControl = makeAccessControl
     ) {
         self.keychain = keychain
         self.approver = approver
         self.accessControl = accessControl
     }
 
-    public func add(_ name: SecretName, value: Data, policy: Policy) throws {
-        let control = try accessControl(policy)
-        guard try keychain.addIndex(name, policy: policy) == .added else {
-            throw AskKeyError.nameExists(name, policy: try keychain.index()[name] ?? nil)
+    public func add(_ name: SecretName, value: Data) throws {
+        try requireText(value)
+        let control = try accessControl()
+        guard try keychain.addIndex(name, data: indexData()) == .added else {
+            throw AskKeyError.nameExists(name)
         }
 
         let result: AddResult
@@ -37,9 +38,8 @@ public struct SecretStore {
     }
 
     public func release(_ access: Access) throws -> [SecretName: Data] {
-        let policies = try policies(of: access.names)
-        let reason = try access.reason()
-        let context = try approver.approve(.policy(policies.max() ?? .biometryOnly), reason: reason)
+        try requireExisting(access.names)
+        let context = try approver.approve(reason: access.reason())
         defer { context.invalidate() }
 
         var values: [SecretName: Data] = [:]
@@ -54,21 +54,23 @@ public struct SecretStore {
     }
 
     public func replace(_ name: SecretName, value: Data) throws {
-        let policy = try policies(of: [name])[0]
-        let control = try accessControl(policy)
-        let context = try approver.approve(.policy(policy), reason: Access.replace(name).reason())
+        try requireExisting([name])
+        try requireText(value)
+        let control = try accessControl()
+        let context = try approver.approve(reason: Access.replace(name).reason())
         defer { context.invalidate() }
 
-        try keychain.deleteProtected(name)
-        guard try keychain.addProtected(name, value: value, accessControl: control) == .added else {
-            throw AskKeyError(.other, "cannot replace '\(name)'")
+        if try keychain.updateProtected(name, value: value, context: context) == false {
+            guard try keychain.addProtected(name, value: value, accessControl: control) == .added else {
+                throw AskKeyError(.other, "cannot replace '\(name)'")
+            }
         }
+        try? keychain.updateIndex(name, data: indexData())
     }
 
     public func remove(_ name: SecretName) throws {
-        let policy = try entry(name)
-        let requirement: Requirement = policy == .biometryOnly ? .anyBiometry : .policy(policy ?? .standard)
-        let context = try approver.approve(requirement, reason: Access.delete(name).reason())
+        try requireExisting([name])
+        let context = try approver.approve(reason: Access.delete(name).reason())
         defer { context.invalidate() }
 
         try keychain.deleteProtected(name)
@@ -76,35 +78,31 @@ public struct SecretStore {
     }
 
     public func requireExisting(_ names: [SecretName]) throws {
-        _ = try policies(of: names)
+        let index = Set(try keychain.index().map(\.name))
+        for name in names where !index.contains(name) {
+            throw AskKeyError(.unknownName, "there is no secret named '\(name)'")
+        }
     }
 
     public func requireAbsent(_ name: SecretName) throws {
-        if let policy = try keychain.index()[name] {
-            throw AskKeyError.nameExists(name, policy: policy)
+        if try keychain.index().contains(where: { $0.name == name }) {
+            throw AskKeyError.nameExists(name)
         }
     }
 
-    private func entry(_ name: SecretName) throws -> Policy? {
-        guard let policy = try keychain.index()[name] else {
-            throw AskKeyError(.unknownName, "there is no secret named '\(name)'")
-        }
-        return policy
+    public func list() throws -> [Secret] {
+        try keychain.index().sorted { $0.name.description < $1.name.description }
     }
 
-    private func policies(of names: [SecretName]) throws -> [Policy] {
-        try names.map { name in
-            guard let policy = try entry(name) else {
-                throw AskKeyError(
-                    .unreadable, "'\(name)' has a policy that this build does not know. Run 'askkey remove \(name)'")
-            }
-            return policy
+    private func requireText(_ value: Data) throws {
+        guard let text = String(data: value, encoding: .utf8),
+              !text.contains("\u{0000}"),
+              !text.contains(where: { $0.isNewline }) else {
+            throw AskKeyError(.invalidInput, "the value must be single-line text")
         }
     }
 
-    public func list() throws -> [(name: SecretName, policy: Policy?)] {
-        try keychain.index()
-            .map { (name: $0.key, policy: $0.value) }
-            .sorted { $0.name.description < $1.name.description }
+    private func indexData() -> Data {
+        Data(Date().formatted(Date.ISO8601FormatStyle(includingFractionalSeconds: true)).utf8)
     }
 }

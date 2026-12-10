@@ -11,7 +11,7 @@ struct AgentSkillView: View {
     @State private var failures: [String] = []
 
     var body: some View {
-        WindowSection(title: "Agent Skill") {
+        Group {
             if let skill {
                 content(for: skill)
             } else {

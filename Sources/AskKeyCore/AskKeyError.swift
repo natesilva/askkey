@@ -22,13 +22,13 @@ public struct AskKeyError: Error, Equatable, CustomStringConvertible {
 }
 
 extension AskKeyError {
-    static func nameExists(_ name: SecretName, policy: Policy?) -> AskKeyError {
+    static func nameExists(_ name: SecretName) -> AskKeyError {
         AskKeyError(
             .nameExists,
             """
-            '\(name)' already exists with the \(policy?.rawValue ?? "unknown") policy. \
+            '\(name)' already exists. \
             If you did not add it, run 'askkey remove \(name)', then add it again. \
-            To set its value and keep the policy, run 'askkey add --replace \(name)'
+            To replace its value, run 'askkey add --replace \(name)'
             """)
     }
 }

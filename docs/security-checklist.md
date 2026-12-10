@@ -21,7 +21,7 @@ Run on the release build (`~/Applications/askkey.app`) on 2026-12-08, macOS 27.2
 | 1 | `exec --env` could set `DYLD_*` | `askkey exec --env DYLD_INSERT_LIBRARIES=NAME -- /bin/ls` gives status 64 without a dialog | pass |
 | 2 | A value given through `exec` is readable by processes of the same user | limit is stated in the README, and the skill does not call `exec` safe | accepted limit |
 | 3 | The caller controls what the `exec` program does | limit is stated in the README; the design guarantee does not claim otherwise | accepted limit |
-| 4 | `.userPresence` accepts Apple Watch | confirmed. The default policy uses it by decision; the README states that the watch shows no details; `--biometry-only` showed no Watch request and no password option | accepted risk |
+| 4 | `.userPresence` accepts Apple Watch | confirmed. Every secret uses it by decision; the README states that the watch shows no details | accepted risk |
 | 5 | Prototype builds with access to release secrets | of the app bundles in `~/Applications`, `/Applications`, and `build/`, only `askkey.app` claims the release access group. Other places are not searched | pass |
 
 ## Approval behavior
@@ -30,12 +30,8 @@ Run on the release build (`~/Applications/askkey.app`) on 2026-12-08, macOS 27.2
 |---|---|
 | Two invocations show two dialogs | pass |
 | `exec -- /bin/sh -c 'exit 7' 'x   y'`: the dialog ends in `"exit 7" "x \x20\x20y"` and the status is 7 | pass |
-| Default secret: Touch ID, typed password, Apple Watch | pass |
-| `--biometry-only`: no password, no Watch | pass |
+| Touch ID, typed password, Apple Watch | pass |
 | No answer for 60 seconds gives status 75 | pass |
 | Cancel gives status 77 | pass |
-| After a fingerprint is added, `get` of a biometry-only secret gives status 65 and `rm` succeeds | pass |
-| macOS 15.6.1 with no fingerprint: default secret is stored and released with the password | pass |
-| macOS 15.6.1 with no fingerprint: `add --biometry-only` gives status 69 | pass |
-| Lid closed: `get` of a biometry-only secret gives status 69 | pass |
+| macOS 15.6.1 with no fingerprint: a secret is stored and released with the password | pass |
 | macOS 15.6.1 over SSH with no one logged in: status 69, nothing released or stored | pass |

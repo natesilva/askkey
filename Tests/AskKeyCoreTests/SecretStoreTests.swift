@@ -1,62 +1,13 @@
 import Foundation
-import LocalAuthentication
-import Security
 import Testing
 
 @testable import AskKeyCore
 
-private final class FakeKeychain: Keychain {
-    var entries: [SecretName: Policy?] = [:]
-    var values: [SecretName: Data] = [:]
-    var operations: [String] = []
-    var protectedFailure: AskKeyError?
-
-    func addIndex(_ name: SecretName, policy: Policy) -> AddResult {
-        operations.append("addIndex")
-        guard entries[name] == nil else { return .duplicate }
-        entries[name] = policy
-        return .added
-    }
-
-    func index() -> [SecretName: Policy?] { entries }
-
-    func deleteIndex(_ name: SecretName) {
-        operations.append("deleteIndex")
-        entries[name] = nil
-    }
-
-    func addProtected(_ name: SecretName, value: Data, accessControl: SecAccessControl) throws -> AddResult {
-        operations.append("addProtected")
-        if let protectedFailure { throw protectedFailure }
-        guard values[name] == nil else { return .duplicate }
-        values[name] = value
-        return .added
-    }
-
-    func readProtected(_ name: SecretName, context: LAContext) -> Data? { values[name] }
-
-    func deleteProtected(_ name: SecretName) {
-        operations.append("deleteProtected")
-        values[name] = nil
-    }
-}
-
-private final class FakeApprover: Approver {
-    var requests: [(requirement: Requirement, reason: String)] = []
-    var refusal: AskKeyError?
-
-    func approve(_ requirement: Requirement, reason: String) throws -> LAContext {
-        requests.append((requirement, reason))
-        if let refusal { throw refusal }
-        return LAContext()
-    }
-}
-
-private func stored(_ secrets: [(String, Policy)]) throws -> FakeKeychain {
+private func stored(_ secrets: [String]) throws -> FakeKeychain {
     let keychain = FakeKeychain()
-    for (raw, policy) in secrets {
+    for raw in secrets {
         let name = try SecretName(raw)
-        keychain.entries[name] = policy
+        keychain.names.insert(name)
         keychain.values[name] = Data(raw.utf8)
     }
     return keychain
@@ -77,10 +28,10 @@ private func status(of body: () throws -> Void) -> AskKeyError.Status? {
     let keychain = FakeKeychain()
     let name = try SecretName("token")
 
-    try SecretStore(keychain: keychain).add(name, value: value, policy: .biometryOnly)
+    try SecretStore(keychain: keychain).add(name, value: value)
 
     #expect(keychain.operations == ["addIndex", "addProtected"])
-    #expect(keychain.entries == [name: .biometryOnly])
+    #expect(keychain.names == [name])
     #expect(keychain.values == [name: value])
 }
 
@@ -88,21 +39,57 @@ private func status(of body: () throws -> Void) -> AskKeyError.Status? {
     let keychain = FakeKeychain()
     let store = SecretStore(keychain: keychain)
     let name = try SecretName("token")
-    try store.add(name, value: value, policy: .standard)
+    try store.add(name, value: value)
 
-    #expect(status { try store.add(name, value: Data("other".utf8), policy: .biometryOnly) } == .nameExists)
-    #expect(keychain.entries == [name: .standard])
+    #expect(status { try store.add(name, value: Data("other".utf8)) } == .nameExists)
+    #expect(keychain.names == [name])
     #expect(keychain.values == [name: value])
+}
+
+@Test func addRejectsAValueThatIsNotSingleLineText() throws {
+    let values = [
+        Data("a\nb".utf8), Data("a\r".utf8), Data("a\r\nb".utf8), Data("a\u{2028}b".utf8),
+        Data("a\u{2029}b".utf8), Data("a\u{0000}b".utf8), Data([0xFF]),
+    ]
+    for value in values {
+        let keychain = FakeKeychain()
+        let store = SecretStore(keychain: keychain)
+
+        #expect(status { try store.add(try SecretName("token"), value: value) } == .invalidInput)
+        #expect {
+            try store.add(try SecretName("token"), value: value)
+        } throws: { error in
+            (error as? AskKeyError)?.message == "the value must be single-line text"
+        }
+        #expect(keychain.names.isEmpty)
+        #expect(keychain.values.isEmpty)
+        #expect(keychain.operations.isEmpty)
+    }
+}
+
+@Test func replaceOfANonTextValueShowsNoDialogAndKeepsTheOld() throws {
+    let keychain = try stored(["token"])
+    let approver = FakeApprover()
+    let store = SecretStore(keychain: keychain, approver: approver)
+    let name = try SecretName("token")
+
+    for value in [Data("a\nb".utf8), Data("a\r".utf8), Data("a\r\nb".utf8), Data("a\u{2028}b".utf8),
+                  Data("a\u{2029}b".utf8), Data("a\u{0000}b".utf8), Data([0xFF])] {
+        #expect(status { try store.replace(name, value: value) } == .invalidInput)
+    }
+    #expect(approver.requests.isEmpty)
+    #expect(keychain.values[name] == Data("token".utf8))
+    #expect(keychain.operations.isEmpty)
 }
 
 @Test func failedAccessControlStoresNothing() throws {
     let keychain = FakeKeychain()
-    let store = SecretStore(keychain: keychain) { _ in
-        throw AskKeyError(.approvalNotPossible, "no biometry")
+    let store = SecretStore(keychain: keychain) {
+        throw AskKeyError(.approvalNotPossible, "no protection")
     }
     let name = try SecretName("token")
 
-    #expect(status { try store.add(name, value: value, policy: .biometryOnly) } == .approvalNotPossible)
+    #expect(status { try store.add(name, value: value) } == .approvalNotPossible)
     #expect(keychain.operations.isEmpty)
 }
 
@@ -111,8 +98,8 @@ private func status(of body: () throws -> Void) -> AskKeyError.Status? {
     keychain.protectedFailure = AskKeyError(.other, "failed")
     let name = try SecretName("token")
 
-    #expect(status { try SecretStore(keychain: keychain).add(name, value: value, policy: .standard) } == .other)
-    #expect(keychain.entries.isEmpty)
+    #expect(status { try SecretStore(keychain: keychain).add(name, value: value) } == .other)
+    #expect(keychain.names.isEmpty)
 }
 
 @Test func protectedItemWithoutIndexEntryGetsOne() throws {
@@ -120,27 +107,39 @@ private func status(of body: () throws -> Void) -> AskKeyError.Status? {
     let name = try SecretName("token")
     keychain.values[name] = value
 
-    #expect(status { try SecretStore(keychain: keychain).add(name, value: value, policy: .standard) } == .nameExists)
-    #expect(keychain.entries == [name: .standard])
+    #expect(status { try SecretStore(keychain: keychain).add(name, value: value) } == .nameExists)
+    #expect(keychain.names == [name])
 }
 
 @Test func interruptedAddStaysListed() throws {
     let keychain = FakeKeychain()
     let name = try SecretName("token")
-    keychain.entries[name] = .standard
+    keychain.names.insert(name)
 
     #expect(try SecretStore(keychain: keychain).list().map(\.name) == [name])
 }
 
 @Test func listIsSortedByName() throws {
     let keychain = FakeKeychain()
-    keychain.entries = [try SecretName("b"): .biometryOnly, try SecretName("a"): .standard]
+    keychain.names = [try SecretName("b"), try SecretName("a")]
 
     #expect(try SecretStore(keychain: keychain).list().map(\.name.description) == ["a", "b"])
 }
 
-@Test func releaseAsksOnceWithTheStrictestPolicy() throws {
-    let keychain = try stored([("a", .standard), ("b", .biometryOnly), ("c", .standard)])
+@Test func listCarriesTheDatesOfTheIndexItems() throws {
+    let keychain = FakeKeychain()
+    let name = try SecretName("token")
+    let created = Date(timeIntervalSince1970: 1_000)
+    let modified = Date(timeIntervalSince1970: 2_000)
+    keychain.names.insert(name)
+    keychain.created[name] = created
+    keychain.modified[name] = modified
+
+    #expect(try SecretStore(keychain: keychain).list() == [Secret(name: name, created: created, modified: modified)])
+}
+
+@Test func releaseAsksOnceForEverySecret() throws {
+    let keychain = try stored(["a", "b", "c"])
     let approver = FakeApprover()
     let names = try ["a", "b", "c"].map { try SecretName($0) }
 
@@ -148,12 +147,12 @@ private func status(of body: () throws -> Void) -> AskKeyError.Status? {
         .release(.exec(names, program: "/bin/ls", arguments: []))
 
     #expect(values.count == 3)
-    #expect(approver.requests.map(\.requirement) == [.policy(.biometryOnly)])
+    #expect(approver.requests.count == 1)
 }
 
 @Test func unknownNameFailsBeforeApproval() throws {
     let approver = FakeApprover()
-    let store = SecretStore(keychain: try stored([("a", .standard)]), approver: approver)
+    let store = SecretStore(keychain: try stored(["a"]), approver: approver)
     let names = try ["a", "missing"].map { try SecretName($0) }
 
     #expect(status { _ = try store.release(.exec(names, program: "/bin/ls", arguments: [])) } == .unknownName)
@@ -163,13 +162,13 @@ private func status(of body: () throws -> Void) -> AskKeyError.Status? {
 @Test func missingProtectedItemIsUnreadable() throws {
     let keychain = FakeKeychain()
     let name = try SecretName("token")
-    keychain.entries[name] = .standard
+    keychain.names.insert(name)
 
     #expect(status { _ = try SecretStore(keychain: keychain, approver: FakeApprover()).release(.get(name)) } == .unreadable)
 }
 
 @Test func refusalChangesNothing() throws {
-    let keychain = try stored([("token", .standard)])
+    let keychain = try stored(["token"])
     let approver = FakeApprover()
     approver.refusal = AskKeyError(.refused, "no")
     let store = SecretStore(keychain: keychain, approver: approver)
@@ -181,29 +180,88 @@ private func status(of body: () throws -> Void) -> AskKeyError.Status? {
     #expect(keychain.operations.isEmpty)
 }
 
-@Test func replaceKeepsThePolicy() throws {
-    let keychain = try stored([("token", .biometryOnly)])
+@Test func replaceUpdatesTheValueItemInPlace() throws {
+    let keychain = try stored(["token"])
     let approver = FakeApprover()
     let name = try SecretName("token")
 
     try SecretStore(keychain: keychain, approver: approver).replace(name, value: value)
 
-    #expect(approver.requests.map(\.requirement) == [.policy(.biometryOnly)])
-    #expect(keychain.operations == ["deleteProtected", "addProtected"])
-    #expect(keychain.entries == [name: .biometryOnly])
+    #expect(approver.requests.count == 1)
+    #expect(keychain.operations == ["updateProtected", "updateIndex"])
     #expect(keychain.values == [name: value])
 }
 
-@Test(arguments: [(Policy.biometryOnly, Requirement.anyBiometry), (.standard, .policy(.standard))])
-func removeDeletesTheProtectedItemFirst(_ policy: Policy, _ requirement: Requirement) throws {
-    let keychain = try stored([("token", policy)])
+@Test func replaceAddsTheValueItemWhenItIsMissing() throws {
+    let keychain = FakeKeychain()
+    let name = try SecretName("token")
+    keychain.names.insert(name)
+    let store = SecretStore(keychain: keychain, approver: FakeApprover())
+
+    try store.replace(name, value: value)
+
+    #expect(keychain.operations == ["updateProtected", "addProtected", "updateIndex"])
+    #expect(keychain.values == [name: value])
+}
+
+@Test func replaceKeepsTheOldValueWhenTheUpdateFails() throws {
+    let keychain = try stored(["token"])
+    keychain.updateFailure = AskKeyError(.other, "failed")
+    let name = try SecretName("token")
+    let store = SecretStore(keychain: keychain, approver: FakeApprover())
+
+    #expect(status { try store.replace(name, value: Data("new".utf8)) } == .other)
+    #expect(keychain.values[name] == Data("token".utf8))
+    #expect(keychain.operations == ["updateProtected"])
+}
+
+@Test func replaceCountsAsDoneWhenTheIndexUpdateFails() throws {
+    let keychain = try stored(["token"])
+    keychain.indexUpdateFailure = AskKeyError(.other, "failed")
+    let name = try SecretName("token")
+
+    try SecretStore(keychain: keychain, approver: FakeApprover()).replace(name, value: value)
+
+    #expect(keychain.values == [name: value])
+}
+
+@Test func writesTheTimeIntoTheIndexItem() async throws {
+    let keychain = FakeKeychain()
+    let name = try SecretName("token")
+    let store = SecretStore(keychain: keychain, approver: FakeApprover())
+    let strategy = Date.ISO8601FormatStyle(includingFractionalSeconds: true)
+
+    try store.add(name, value: value)
+    let added = try #require(keychain.indexData[name])
+    let addedDate = try Date(String(decoding: added, as: UTF8.self), strategy: strategy)
+    #expect(abs(addedDate.timeIntervalSinceNow) < 5)
+
+    try await Task.sleep(for: .milliseconds(10))
+    try store.replace(name, value: value)
+    #expect(keychain.indexData[name] != added)
+}
+
+@Test func removeDeletesTheProtectedItemFirst() throws {
+    let keychain = try stored(["token"])
     let approver = FakeApprover()
 
-    try SecretStore(keychain: keychain, approver: approver).remove(SecretName("token"))
+    try SecretStore(keychain: keychain, approver: approver).remove(try SecretName("token"))
 
-    #expect(approver.requests.map(\.requirement) == [requirement])
+    #expect(approver.requests.count == 1)
     #expect(keychain.operations == ["deleteProtected", "deleteIndex"])
-    #expect(keychain.entries.isEmpty)
+    #expect(keychain.names.isEmpty)
+}
+
+@Test func unknownNameFailsBeforeReplaceAndRemove() throws {
+    let keychain = FakeKeychain()
+    let approver = FakeApprover()
+    let store = SecretStore(keychain: keychain, approver: approver)
+    let name = try SecretName("token")
+
+    #expect(status { try store.replace(name, value: value) } == .unknownName)
+    #expect(status { try store.remove(name) } == .unknownName)
+    #expect(approver.requests.isEmpty)
+    #expect(keychain.operations.isEmpty)
 }
 
 @Test func lockedKeychainMeansApprovalIsNotPossible() {
@@ -211,40 +269,13 @@ func removeDeletesTheProtectedItemFirst(_ policy: Policy, _ requirement: Require
     #expect(DataProtectionKeychain.failure("x", errSecAuthFailed).status == .other)
 }
 
-@Test func replaceRepairsAnInterruptedAdd() throws {
-    let keychain = FakeKeychain()
-    let name = try SecretName("token")
-    keychain.entries[name] = .standard
-    let store = SecretStore(keychain: keychain, approver: FakeApprover())
-
-    try store.replace(name, value: value)
-
-    #expect(keychain.values == [name: value])
-}
-
-@Test func existingNameMessageStatesThePolicy() throws {
-    let store = SecretStore(keychain: try stored([("token", .standard)]), approver: FakeApprover())
+@Test func existingNameMessageTellsHowToRemoveIt() throws {
+    let store = SecretStore(keychain: try stored(["token"]), approver: FakeApprover())
 
     #expect {
         try store.requireAbsent(SecretName("token"))
     } throws: { error in
         let message = (error as? AskKeyError)?.message ?? ""
-        return ["default policy", "askkey remove token", "--replace token"].allSatisfy(message.contains)
+        return ["already exists", "askkey remove token", "--replace token"].allSatisfy(message.contains)
     }
-}
-
-@Test func unrecognizedEntryCanOnlyBeDeleted() throws {
-    let keychain = try stored([("good", .standard)])
-    let name = try SecretName("odd")
-    keychain.entries.updateValue(nil, forKey: name)
-    let approver = FakeApprover()
-    let store = SecretStore(keychain: keychain, approver: approver)
-
-    #expect(status { _ = try store.release(.get(name)) } == .unreadable)
-    #expect(status { try store.replace(name, value: value) } == .unreadable)
-    #expect(approver.requests.isEmpty)
-    _ = try store.release(.get(SecretName("good")))
-    try store.remove(name)
-    #expect(approver.requests.map(\.requirement) == [.policy(.standard), .policy(.standard)])
-    #expect(keychain.entries[name] == nil)
 }

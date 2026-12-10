@@ -5,13 +5,14 @@ public enum Access: Sendable {
     case exec([SecretName], program: String, arguments: [String])
     case replace(SecretName)
     case delete(SecretName)
+    case show(SecretName)
 
     // The system cuts the reason of an approval dialog at 512 characters without a mark.
     static let reasonLimit = 500
 
     var names: [SecretName] {
         switch self {
-        case .get(let name), .replace(let name), .delete(let name): [name]
+        case .get(let name), .replace(let name), .delete(let name), .show(let name): [name]
         case .exec(let names, _, _): names
         }
     }
@@ -32,6 +33,11 @@ public enum Access: Sendable {
         case .delete(let name):
             return try fitting(
                 text("dialog.delete", "delete this secret:\n\n\(name.description)\n\nYou cannot undo this"))
+        case .show(let name):
+            return try fitting(
+                text(
+                    "dialog.show",
+                    "show this secret:\n\n\(name.description)\n\nThe value appears in the askkey window or on the clipboard"))
         case .exec(let names, let program, let arguments):
             let list = names.map(\.description).joined(separator: "\n")
             let path = Self.shown(program)

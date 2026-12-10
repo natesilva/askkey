@@ -25,6 +25,8 @@ private func document() throws -> String {
     "Never look for another way to get a secret",
     "`exec` keeps a value out of your transcript. It gives no other protection",
     "cancel any dialog that they did not expect",
+    "Values are single-line text",
+    "A credential with line breaks, such as a private key, does not fit",
     "A status without an `askkey:` message therefore comes from the program",
     "| 77 | the user did not approve | stop and ask the user, do not retry |",
 ])
@@ -48,12 +50,8 @@ func skillContains(_ instruction: String) throws {
     #expect(AskKeyCommand.helpMessage().contains("askkey --skill"))
 }
 
-@Test func replaceTakesNoPolicyOption() throws {
-    var command = try AskKeyCommand.parseAsRoot(["add", "--replace", "--biometry-only", "token"])
-
-    #expect {
-        try command.run()
-    } throws: {
-        ($0 as? AskKeyError)?.status == .invalidInput
+@Test func addTakesNoBiometryOnlyOption() {
+    #expect(throws: (any Error).self) {
+        try AskKeyCommand.parseAsRoot(["add", "--biometry-only", "token"])
     }
 }

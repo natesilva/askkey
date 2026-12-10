@@ -6,7 +6,7 @@ struct CommandLineToolView: View {
     @State private var failure: String?
 
     var body: some View {
-        WindowSection(title: "Command Line Tool") {
+        Group {
             if let tool {
                 content(for: tool)
             } else {

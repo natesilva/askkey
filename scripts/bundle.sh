@@ -37,7 +37,14 @@ esac
 app=build/$name.app
 access_group=$ASKKEY_TEAM_ID.$identifier
 
-swift build -c release $architectures --product askkey
+# Without this the linker records the deployment target as the SDK version, and macOS gives the
+# window the appearance of the deployment target instead of the appearance of the current SDK.
+deployment=$(sed -n 's/.*\.macOS(\.v\([0-9][0-9]*\)).*/\1.0/p' Package.swift)
+: ${deployment:?}
+sdk=$(xcrun --show-sdk-version)
+
+swift build -c release $architectures --product askkey \
+  -Xlinker -platform_version -Xlinker macos -Xlinker $deployment -Xlinker $sdk
 
 rm -rf $app
 mkdir -p $app/Contents/MacOS $app/Contents/Resources
@@ -56,7 +63,7 @@ plutil -insert CFBundleIconFile -string AppIcon $plist
 plutil -insert CFBundlePackageType -string APPL $plist
 plutil -insert CFBundleShortVersionString -string $version $plist
 plutil -insert CFBundleVersion -string $(git rev-list --count HEAD) $plist
-plutil -insert LSMinimumSystemVersion -string 15.0 $plist
+plutil -insert LSMinimumSystemVersion -string $deployment $plist
 
 entitlements=build/$name.entitlements
 plutil -create xml1 $entitlements

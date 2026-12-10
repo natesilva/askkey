@@ -2,6 +2,6 @@
 .build/
 build/
 dist/
-profiles/
+profiles
 *.provisionprofile
 mise.local.toml

@@ -37,6 +37,8 @@ The command waits up to 60 seconds for the user. Allow for that in your time lim
   `security` command, configuration files, shell history, and other processes.
 - Do not add, replace, or delete a secret unless the user asks. To add one, ask the user to
   run `askkey add NAME` and type the value there. Do not ask for the value in the chat.
+- Values are single-line text. `askkey add` rejects values with line breaks, NUL characters, or
+  bytes that are not text. A credential with line breaks, such as a private key, does not fit.
 
 ## Limits
 

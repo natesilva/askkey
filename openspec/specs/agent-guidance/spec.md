@@ -45,6 +45,13 @@ The skill SHALL explain askkey's exit statuses, and that after `exec` a status w
 - **WHEN** an agent reads the skill
 - **THEN** it finds that status 77 with an `askkey:` message means stop and ask the user
 
+### Requirement: Skill content about values
+The skill SHALL say that values are single-line text, and that `askkey add` rejects values with line breaks, NUL characters, and bytes that are not text.
+
+#### Scenario: Value rules in the skill
+- **WHEN** an agent reads the skill
+- **THEN** it finds that a credential with line breaks, such as a private key, does not fit askkey
+
 ### Requirement: Skill content about get
 The skill SHALL allow `get` only when its output goes directly to a program that reads the secret from standard input, and never to the agent, a file, or a command that the agent reads back.
 

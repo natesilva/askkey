@@ -23,43 +23,47 @@ public struct DataProtectionKeychain: Keychain {
         service = String(identifier[identifier.index(after: teamSeparator)...])
     }
 
-    public func addIndex(_ name: SecretName, policy: Policy) throws -> AddResult {
+    public func addIndex(_ name: SecretName, data: Data) throws -> AddResult {
         var query = query(service: indexService, name: name)
-        query[kSecValueData] = Data(policy.rawValue.utf8)
+        query[kSecValueData] = data
         query[kSecAttrAccessible] = kSecAttrAccessibleWhenUnlockedThisDeviceOnly
         return try add(query)
     }
 
-    public func index() throws -> [SecretName: Policy?] {
+    public func index() throws -> [Secret] {
         let context = LAContext()
         context.interactionNotAllowed = true
         var query = query(service: indexService)
         query[kSecMatchLimit] = kSecMatchLimitAll
         query[kSecReturnAttributes] = true
-        query[kSecReturnData] = true
         query[kSecUseAuthenticationContext] = context
 
         var result: CFTypeRef?
         let status = SecItemCopyMatching(query as CFDictionary, &result)
         if status == errSecItemNotFound {
-            return [:]
+            return []
         }
         guard status == errSecSuccess, let items = result as? [[String: Any]] else {
             throw Self.failure("cannot read the secret index", status)
         }
 
-        var index: [SecretName: Policy?] = [:]
-        for item in items {
-            guard
-                let account = item[kSecAttrAccount as String] as? String,
-                let name = try? SecretName(account)
-            else {
-                continue
+        return items.compactMap { item in
+            guard let account = item[kSecAttrAccount as String] as? String, let name = try? SecretName(account) else {
+                return nil
             }
-            let data = item[kSecValueData as String] as? Data ?? Data()
-            index.updateValue(Policy(rawValue: String(decoding: data, as: UTF8.self)), forKey: name)
+            return Secret(
+                name: name,
+                created: item[kSecAttrCreationDate as String] as? Date,
+                modified: item[kSecAttrModificationDate as String] as? Date)
         }
-        return index
+    }
+
+    public func updateIndex(_ name: SecretName, data: Data) throws {
+        let query = query(service: indexService, name: name)
+        let status = SecItemUpdate(query as CFDictionary, [kSecValueData: data] as CFDictionary)
+        guard status == errSecSuccess else {
+            throw Self.failure("cannot update the index entry", status)
+        }
     }
 
     public func deleteIndex(_ name: SecretName) throws {
@@ -76,6 +80,19 @@ public struct DataProtectionKeychain: Keychain {
         query[kSecValueData] = value
         query[kSecAttrAccessControl] = accessControl
         return try add(query)
+    }
+
+    public func updateProtected(_ name: SecretName, value: Data, context: LAContext) throws -> Bool {
+        var query = query(service: service, name: name)
+        query[kSecUseAuthenticationContext] = context
+        let status = SecItemUpdate(query as CFDictionary, [kSecValueData: value] as CFDictionary)
+        if status == errSecItemNotFound {
+            return false
+        }
+        guard status == errSecSuccess else {
+            throw Self.failure("cannot replace '\(name)'", status)
+        }
+        return true
     }
 
     public func readProtected(_ name: SecretName, context: LAContext) throws -> Data? {

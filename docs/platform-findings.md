@@ -86,5 +86,40 @@ macOS 15.6.1 VM, no enrolled fingerprint:
 - `do shell script ... with administrator privileges` through `NSAppleScript` works from a hardened Developer ID app. Cancel returns error -128.
 - With `LSUIElement` set, the window opened behind other windows, also when the app was switched to a normal activation policy at run time (macOS 15.6.1). Without the setting it opens in front.
 - The administrator prompt on macOS 15.6.1 names `askkey` and has the buttons Cancel and OK.
+- `defaultSize` on a `Window` scene sets the size of the first launch only. A later launch reopens the window at the frame of the last session, also after the app was killed and after the `NSWindow Frame main` key was deleted from the app's defaults. A copy of the app with another bundle identifier opened at the `defaultSize`.
+- `.toolbar(removing: .sidebarToggle)` removes the sidebar toggle of a `NavigationSplitView` only when it is applied to the sidebar content, not to the split view itself.
+- A binary that SwiftPM links records the deployment target as the SDK version in `LC_BUILD_VERSION` (`minos 15.0`, `sdk 15.0`), although every object file records `sdk 27.2`. The same link command run with `SDKROOT` in the environment records `sdk 27.2`, and SwiftPM does not pass `SDKROOT` to its link step.
+- With `sdk 15.0` recorded, macOS 27 draws the window with the appearance of macOS 15. The toolbar has no Liquid Glass, and the separator of a `NavigationSplitView` stops below the title bar. With `sdk 27.2`, the separator runs the full height of the window.
+- `-Xlinker -platform_version -Xlinker macos -Xlinker 15.0 -Xlinker <sdk version>` sets the recorded SDK version. `-sdk_version` is obsolete and has no effect.
 
 - Line breaks in the reason text of an approval dialog are shown (2026-12-08).
+
+## Window on the macOS 15.6.1 VM (2026-12-08)
+
+- The release build (arm64 and x86_64, `minos 15.0`, `sdk 27.2`, Developer ID signature, not notarized) runs on the VM, which has no Xcode. The Swift runtime comes from macOS 15.
+- The window has the macOS 15 appearance: no Liquid Glass, and the separator of the split view stops below the title bar.
+- Verified with the account password: add (no dialog), list, show (one dialog, then the value on screen), the hide after 30 seconds, copy while the value is shown (no dialog, the clipboard holds the value), replace (one dialog, the policy unchanged), delete (one dialog), and the setup page while no secret exists.
+- A biometry-only add fails with status 69 and stores nothing. The window shows the message of the store, which names the `--biometry-only` option of the command line.
+- An app that is launched while the screen is locked reads the index without a failure and lists the secrets. A locked screen does not make the first read of the list fail.
+- The single-line value field of the sheets does not keep line breaks. Pasting three lines of five characters gave 18 characters.
+- `navigationSplitViewColumnWidth` has no effect on a sidebar whose content is a `VStack` that holds the `List`. The sidebar is 140pt wide, and two toolbar items in the sidebar fall into the overflow menu. A frame with `minWidth: 200, idealWidth: 240, maxWidth: 320` on the `VStack` gives a 200pt sidebar, where both items fit. The modifier on the `List` inside the `VStack`, and `.navigationSplitViewStyle(.balanced)`, change nothing.
+- The approval dialog for a replace opened without keyboard focus in its password field while the value field of the sheet had the focus. Releasing that focus first fixes it.
+- A selected sidebar row draws its name in a bold font that is wider than the width the row lays out. A short name was cut off while the row had room for it. Giving the name the remaining width fixes it.
+
+
+## Removal of biometry-only (2026-12-08)
+
+- Decision: the biometry-only policy was removed. Every secret uses `.userPresence`, and the store keeps no policy.
+- The entries above that describe biometry-only are kept as a record of what was tested before the removal.
+
+## Index item dates (2026-12-09, development build)
+
+Checked with a temporary command in the development build, which created a test secret and deleted it afterwards.
+
+- `SecItemUpdate` on the value item, with an `LAContext` that forbids interaction, returns -25308 (`User interaction is not allowed.`). A value cannot be updated in place without a dialog.
+- `SecItemUpdate` on the value item with `kSecUseAuthenticationUISkip` returns -50. That combination is not a valid check for an update.
+- `SecItemUpdate` on the value item with an evaluated context returns 0, and the new value reads back with the same context. The context forbids interaction after the approval, so a second dialog would have failed with -25308.
+- `SecItemUpdate` on the index item, with no context, returns 0. The index item can be updated in place without a dialog.
+- The index item carries `kSecAttrCreationDate` and `kSecAttrModificationDate`. After an update two seconds later, the modification date moved and the creation date stayed.
+- `SecItemDelete` on the value item and on the index item, with no context, returns 0 for both.
+- The in-place replace of the store moves the modification date of the index item to the time of the replacement and leaves the creation date.

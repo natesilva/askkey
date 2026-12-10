@@ -2,21 +2,9 @@ import Foundation
 import LocalAuthentication
 import Security
 
-public enum Requirement: Equatable, Sendable {
-    case policy(Policy)
-    case anyBiometry
-
-    var accessControlFlags: SecAccessControlCreateFlags {
-        switch self {
-        case .policy(let policy): policy.accessControlFlags
-        case .anyBiometry: [.biometryAny]
-        }
-    }
-}
-
-public protocol Approver {
-    /// Returns a context that can use matching keychain items and can no longer show a dialog.
-    func approve(_ requirement: Requirement, reason: String) throws -> LAContext
+public protocol Approver: Sendable {
+    /// Returns a context that can use the keychain items and can no longer show a dialog.
+    func approve(reason: String) throws -> LAContext
 }
 
 public struct LocalApprover: Approver {
@@ -24,10 +12,10 @@ public struct LocalApprover: Approver {
 
     public init() {}
 
-    public func approve(_ requirement: Requirement, reason: String) throws -> LAContext {
+    public func approve(reason: String) throws -> LAContext {
         let context = LAContext()
         context.touchIDAuthenticationAllowableReuseDuration = 0
-        let control = try makeAccessControl(flags: requirement.accessControlFlags)
+        let control = try makeAccessControl()
 
         let answered = DispatchSemaphore(value: 0)
         let outcome = Outcome()
