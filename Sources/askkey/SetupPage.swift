@@ -1,9 +1,12 @@
 import AppKit
+import AskKeyCore
 import SwiftUI
 
 struct SetupPage: View {
     let add: (() -> Void)?
     let message: String?
+
+    @Environment(\.displayScale) private var displayScale
 
     var body: some View {
         VStack(spacing: 0) {
@@ -26,11 +29,30 @@ struct SetupPage: View {
         .navigationTitle("Setup")
     }
 
+    private static let iconSize: CGFloat = 64
+
+    // The system renders the application icon at each size. SwiftUI resamples an image whose
+    // representation does not match the displayed pixel size, so the header holds only the
+    // representation that the system rendered for this size.
+    private var icon: NSImage {
+        let source = NSWorkspace.shared.icon(forFile: Bundle.app.bundlePath)
+        let pixels = Int((SetupPage.iconSize * displayScale).rounded())
+        guard let representation = source.representations
+            .filter({ $0.pixelsWide >= pixels })
+            .min(by: { $0.pixelsWide < $1.pixelsWide })
+        else {
+            return source
+        }
+        let icon = NSImage(size: NSSize(width: SetupPage.iconSize, height: SetupPage.iconSize))
+        icon.addRepresentation(representation)
+        return icon
+    }
+
     private var header: some View {
         HStack(spacing: 16) {
-            Image(nsImage: NSApp.applicationIconImage)
+            Image(nsImage: icon)
                 .resizable()
-                .frame(width: 56, height: 56)
+                .frame(width: SetupPage.iconSize, height: SetupPage.iconSize)
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
                 Text(verbatim: "askkey").font(.title2.bold())

@@ -51,7 +51,16 @@ mkdir -p $app/Contents/MacOS $app/Contents/Resources
 cp "$(swift build -c release $architectures --show-bin-path)/askkey" $app/Contents/MacOS/askkey
 version=$($app/Contents/MacOS/askkey --version)
 cp $profile $app/Contents/embedded.provisionprofile
-cp -R Resources/AppIcon.icns Resources/en.lproj Resources/skills $app/Contents/Resources/
+cp -R Resources/en.lproj Resources/skills $app/Contents/Resources/
+
+# actool renders the icon for every size from the layers in the Icon Composer file. It writes
+# Assets.car for macOS 26 and later, and AppIcon.icns for the earlier releases in the deployment target.
+icons=build/AppIcon
+rm -rf $icons
+mkdir -p $icons
+xcrun actool --compile $icons --platform macosx --minimum-deployment-target $deployment \
+  --app-icon AppIcon --output-partial-info-plist $icons/Info.plist Resources/AppIcon.icon
+cp -R $icons/Assets.car $icons/AppIcon.icns $app/Contents/Resources/
 
 plist=$app/Contents/Info.plist
 plutil -create xml1 $plist
@@ -60,6 +69,7 @@ plutil -insert CFBundleIdentifier -string $identifier $plist
 plutil -insert CFBundleName -string $name $plist
 plutil -insert CFBundleExecutable -string askkey $plist
 plutil -insert CFBundleIconFile -string AppIcon $plist
+plutil -insert CFBundleIconName -string AppIcon $plist
 plutil -insert CFBundlePackageType -string APPL $plist
 plutil -insert CFBundleShortVersionString -string $version $plist
 plutil -insert CFBundleVersion -string $(git rev-list --count HEAD) $plist

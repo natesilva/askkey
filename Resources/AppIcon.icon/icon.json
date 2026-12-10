@@ -1,0 +1,19 @@
+{
+  "fill" : {
+    "solid" : "srgb:0.43137,0.33725,0.81176,1.00000"
+  },
+  "groups" : [
+    {
+      "layers" : [
+        {
+          "glass" : true,
+          "image-name" : "keyhole.svg",
+          "name" : "keyhole"
+        }
+      ]
+    }
+  ],
+  "supported-platforms" : {
+    "squares" : "shared"
+  }
+}

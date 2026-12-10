@@ -102,5 +102,5 @@ Basis: I read all the listed sources. I ran read-only `codesign -d`, `codesign -
 - M2, M3, L4, and L5 at run time.
 - `profiles/`, the embedded profiles, and the certificates.
 - Whether macOS writes a core file for the hardened build when the caller raises the core limit.
-- `swift-argument-parser` source, `make-icon.swift` output, and `swift test`.
+- `swift-argument-parser` source, the compiled icon assets, and `swift test`.
 - Notarization and Gatekeeper behavior.
