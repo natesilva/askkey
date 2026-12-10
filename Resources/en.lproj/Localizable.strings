@@ -28,6 +28,7 @@
 "Agent Skill" = "Agent Skill";
 "Please move askkey to the Applications folder to install agent skills." = "Please move askkey to the Applications folder to install agent skills.";
 "Installed" = "Installed";
+"Not detected" = "Not detected";
 "Links to another copy of askkey" = "Links to another copy of askkey";
 "%@ already exists and is not changed." = "%@ already exists and is not changed.";
 "askkey cannot reach its keychain" = "askkey cannot reach its keychain";

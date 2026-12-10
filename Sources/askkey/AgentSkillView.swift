@@ -29,10 +29,19 @@ struct AgentSkillView: View {
     @ViewBuilder private func row(_ installation: AgentSkill.Installation, skill: AgentSkill) -> some View {
         let destination = installation.destination
         VStack(alignment: .leading, spacing: 2) {
-            Toggle(isOn: isInstalled(installation, skill: skill)) {
-                Text(verbatim: destination.agents)
+            if installation.isDetected {
+                Toggle(isOn: isInstalled(installation, skill: skill)) {
+                    Text(verbatim: destination.agents)
+                }
+                .disabled(installation.state == .foreign)
+            } else {
+                LabeledContent {
+                    Text("Not detected")
+                } label: {
+                    Text(verbatim: destination.agents)
+                }
             }
-            .disabled(installation.state == .foreign)
+            caption(Text(verbatim: "~/\(destination.skillsDirectory)"))
             if installation.state == .stale {
                 caption(Text("Links to another copy of askkey"))
             } else if installation.state == .foreign {

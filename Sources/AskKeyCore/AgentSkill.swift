@@ -14,11 +14,19 @@ public struct AgentSkill {
             }
         }
 
-        var skillsDirectory: String {
+        public var skillsDirectory: String {
             switch self {
             case .claudeCode: ".claude/skills"
             case .shared: ".agents/skills"
             case .hermes: ".hermes/skills"
+            }
+        }
+
+        var agentDirectories: [String] {
+            switch self {
+            case .claudeCode: [".claude"]
+            case .shared: [".codex", ".config/opencode", ".pi", ".agents"]
+            case .hermes: [".hermes"]
             }
         }
     }
@@ -27,6 +35,7 @@ public struct AgentSkill {
         public let destination: Destination
         public let path: String
         public let state: LinkState
+        public let isDetected: Bool
 
         public var isInstallable: Bool { state == .missing || state == .stale }
     }
@@ -82,7 +91,14 @@ public struct AgentSkill {
         let isCurrent = Self.resolved(path) == Self.resolved(source)
         return Installation(
             destination: destination, path: path,
-            state: LinkState(path: path, pathInApp: Self.pathInApp, isCurrent: isCurrent))
+            state: LinkState(path: path, pathInApp: Self.pathInApp, isCurrent: isCurrent),
+            isDetected: destination.agentDirectories.contains(where: hasDirectory))
+    }
+
+    private func hasDirectory(_ relative: String) -> Bool {
+        var isDirectory: ObjCBool = false
+        let exists = FileManager.default.fileExists(atPath: "\(home)/\(relative)", isDirectory: &isDirectory)
+        return exists && isDirectory.boolValue
     }
 
     private func link(_ installation: Installation) throws {

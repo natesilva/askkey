@@ -53,11 +53,13 @@ The window shows only the secrets of its own build. The development build and th
 
 askkey has a skill with instructions for AI agents. To install it, open askkey from an Applications folder and turn on the skill for each agent that you use. To uninstall it for one agent, turn the skill off.
 
-| Choice | Link that is created |
-|---|---|
-| Claude Code | `~/.claude/skills/askkey` |
-| Codex, OpenCode, Pi | `~/.agents/skills/askkey` |
-| Hermes Agent | `~/.hermes/skills/askkey` |
+askkey detects an agent by its directory in your home folder. If no directory of a choice exists, the window shows "Not detected" for that choice. If you installed an agent and askkey does not detect it, start the agent one time and open the Setup page again.
+
+| Choice | Detected by | Link that is created |
+|---|---|---|
+| Claude Code | `~/.claude` | `~/.claude/skills/askkey` |
+| Codex, OpenCode, Pi | `~/.codex`, `~/.config/opencode`, `~/.pi`, or `~/.agents` | `~/.agents/skills/askkey` |
+| Hermes Agent | `~/.hermes` | `~/.hermes/skills/askkey` |
 
 The link points into the app, so an app update also updates the skill. For other agents, `askkey --skill` prints the `SKILL.md` document.
 

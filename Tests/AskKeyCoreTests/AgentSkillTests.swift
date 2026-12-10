@@ -28,6 +28,10 @@ private struct Home {
         skill.installations.first { $0.destination == destination }?.state
     }
 
+    func isDetected(_ destination: AgentSkill.Destination) -> Bool? {
+        skill.installations.first { $0.destination == destination }?.isDetected
+    }
+
     func directory(_ relative: String) throws {
         try files.createDirectory(atPath: "\(path)/\(relative)", withIntermediateDirectories: true)
     }
@@ -35,6 +39,31 @@ private struct Home {
     func link(_ relative: String, to destination: String) throws {
         try files.createSymbolicLink(atPath: "\(path)/\(relative)", withDestinationPath: destination)
     }
+}
+
+@Test(arguments: [
+    (".claude", AgentSkill.Destination.claudeCode),
+    (".codex", .shared),
+    (".config/opencode", .shared),
+    (".pi", .shared),
+    (".agents", .shared),
+    (".hermes", .hermes),
+])
+func detectsOnlyTheDestinationOfAnExistingDirectory(_ directory: String, _ destination: AgentSkill.Destination) throws {
+    let home = try Home()
+    defer { home.remove() }
+
+    try home.directory(directory)
+
+    #expect(home.skill.installations.filter(\.isDetected).map(\.destination) == [destination])
+}
+
+@Test func aFileIsNotADetectedDirectory() throws {
+    let home = try Home()
+    defer { home.remove() }
+    try Data().write(to: URL(filePath: "\(home.path)/.claude"))
+
+    #expect(home.isDetected(.claudeCode) == false)
 }
 
 @Test func installsOnlyTheSelectedDestinationsAndCreatesFolders() throws {
