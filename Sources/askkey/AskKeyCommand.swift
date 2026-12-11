@@ -8,7 +8,7 @@ struct AskKeyCommand: ParsableCommand {
         abstract: "Keychain secrets that scripts and agents cannot read until you approve.",
         discussion: "AI agents: run 'askkey --skill' and follow it before you use any other command.",
         version: "0.3.0",
-        subcommands: [SetCommand.self, Get.self, Run.self, List.self, Remove.self]
+        subcommands: [SetCommand.self, Get.self, Run.self, List.self, Remove.self, Export.self, Import.self]
     )
 
     @Flag(help: "Print instructions for AI agents, as a SKILL.md document.")

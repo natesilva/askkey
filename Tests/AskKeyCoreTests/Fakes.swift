@@ -11,6 +11,8 @@ final class FakeKeychain: Keychain, @unchecked Sendable {
     var modified: [SecretName: Date] = [:]
     var values: [SecretName: Data] = [:]
     var operations: [String] = []
+    var readContexts: [LAContext] = []
+    var updateContexts: [LAContext] = []
     var protectedFailure: AskKeyError?
     var updateFailure: AskKeyError?
     var indexUpdateFailure: AskKeyError?
@@ -48,13 +50,18 @@ final class FakeKeychain: Keychain, @unchecked Sendable {
 
     func updateProtected(_ name: SecretName, value: Data, context: LAContext) throws -> Bool {
         operations.append("updateProtected")
+        updateContexts.append(context)
         if let updateFailure { throw updateFailure }
         guard values[name] != nil else { return false }
         values[name] = value
         return true
     }
 
-    func readProtected(_ name: SecretName, context: LAContext) -> Data? { values[name] }
+    func readProtected(_ name: SecretName, context: LAContext) -> Data? {
+        operations.append("readProtected")
+        readContexts.append(context)
+        return values[name]
+    }
 
     func deleteProtected(_ name: SecretName) {
         operations.append("deleteProtected")
@@ -65,10 +72,15 @@ final class FakeKeychain: Keychain, @unchecked Sendable {
 final class FakeApprover: Approver, @unchecked Sendable {
     var requests: [String] = []
     var refusal: AskKeyError?
+    var onApprove: (() -> Void)?
+    var responses: [LAContext] = []
 
     func approve(reason: String) throws -> LAContext {
         requests.append(reason)
+        onApprove?()
         if let refusal { throw refusal }
-        return LAContext()
+        let context = LAContext()
+        responses.append(context)
+        return context
     }
 }

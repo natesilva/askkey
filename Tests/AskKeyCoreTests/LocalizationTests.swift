@@ -14,6 +14,12 @@ private let resources = URL(filePath: #filePath).appending(path: "../../../Resou
         .run([name], program: "/bin/ls", arguments: []),
         .run([name], program: "/bin/ls", arguments: long),
         .run([name, try SecretName("b")], program: "/bin/ls", arguments: ["-l"]),
+        .export([name], file: "secrets.dmg"),
+        .export([name, try SecretName("b")], file: "secrets.dmg"),
+        .restore([name], replaces: [name], file: "secrets.dmg"),
+        .restore([name], replaces: [], file: "secrets.dmg"),
+        .restore([name, try SecretName("b")], replaces: [name], file: "secrets.dmg"),
+        .restore([name, try SecretName("b")], replaces: [], file: "secrets.dmg"),
     ]
     for access in accesses {
         #expect(try access.reason(in: bundle) == access.reason())
@@ -22,7 +28,8 @@ private let resources = URL(filePath: #filePath).appending(path: "../../../Resou
 
 @Test(arguments: [
     "get", "replace", "delete", "show", "run.one", "run.many", "run.arguments", "run.end.one", "run.end.many",
-    "run.omitted",
+    "run.omitted", "export.one", "export.many",
+    "restore.one.replace", "restore.one.add", "restore.many.add", "restore.many.replace",
 ])
 func englishStringsFileHasEveryDialogText(_ name: String) throws {
     let bundle = try #require(Bundle(url: resources))

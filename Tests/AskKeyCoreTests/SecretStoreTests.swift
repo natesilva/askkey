@@ -267,7 +267,7 @@ private func status(of body: () throws -> Void) -> AskKeyError.Status? {
 
     try store.replace(name, value: value)
 
-    #expect(keychain.operations == ["updateProtected", "addProtected", "updateIndex"])
+    #expect(keychain.operations == ["updateProtected", "addIndex", "addProtected", "updateIndex"])
     #expect(keychain.values == [name: value])
 }
 
@@ -334,4 +334,190 @@ private func status(of body: () throws -> Void) -> AskKeyError.Status? {
 @Test func lockedKeychainMeansApprovalIsNotPossible() {
     #expect(DataProtectionKeychain.failure("x", errSecInteractionNotAllowed).status == .approvalNotPossible)
     #expect(DataProtectionKeychain.failure("x", errSecAuthFailed).status == .other)
+}
+
+// MARK: restore
+
+@Test func restoreApprovesOnceAndReplacesInPlace() throws {
+    let keychain = try stored(["a", "b"])
+    let approver = FakeApprover()
+    let store = SecretStore(keychain: keychain, approver: approver)
+    let a = try SecretName("a")
+    let b = try SecretName("b")
+
+    let results = try store.restore([
+        RestoreRecord(name: a, value: Data("new-a".utf8)),
+        RestoreRecord(name: b, value: Data("new-b".utf8)),
+    ], file: "secrets.dmg")
+
+    #expect(results == [.restored(a), .restored(b)])
+    #expect(approver.requests.count == 1)
+    #expect(approver.requests[0].contains("2 of them replace stored secrets:"))
+    #expect(approver.requests[0].contains("a\nb"))
+    #expect(keychain.operations == ["updateProtected", "updateIndex", "updateProtected", "updateIndex"])
+}
+
+@Test func restoreAddsNewNamesAfterOneApproval() throws {
+    let keychain = FakeKeychain()
+    let approver = FakeApprover()
+    let store = SecretStore(keychain: keychain, approver: approver)
+    let token = try SecretName("token")
+    let other = try SecretName("other")
+
+    let results = try store.restore([
+        RestoreRecord(name: token, value: value),
+        RestoreRecord(name: other, value: Data("second".utf8)),
+    ], file: "secrets.dmg")
+
+    #expect(results == [.restored(token), .restored(other)])
+    #expect(approver.requests.count == 1)
+    #expect(approver.requests[0].contains("restore 2 secrets from a file:"))
+    #expect(approver.requests[0].contains("every name is new on this Mac"))
+    #expect(keychain.operations == [
+        "addIndex", "addProtected", "updateIndex", "addIndex", "addProtected", "updateIndex",
+    ])
+    #expect(keychain.values == [token: value, other: Data("second".utf8)])
+}
+
+@Test func restoreRefusalStoresNothing() throws {
+    let keychain = try stored(["a"])
+    let approver = FakeApprover()
+    approver.refusal = AskKeyError(.refused, "no")
+    let store = SecretStore(keychain: keychain, approver: approver)
+
+    #expect(status {
+        try store.restore([RestoreRecord(name: try SecretName("a"), value: Data("new".utf8))], file: "f.dmg")
+    } == .refused)
+    #expect(keychain.values == [try SecretName("a"): Data("a".utf8)])
+    #expect(keychain.operations.isEmpty)
+}
+
+@Test func restoreSkipsARecordWhoseWriteFailsAndRestoresTheRest() throws {
+    let keychain = try stored(["a"])
+    keychain.updateFailure = AskKeyError(.other, "failed")
+    let store = SecretStore(keychain: keychain, approver: FakeApprover())
+    let a = try SecretName("a")
+    let b = try SecretName("b")
+
+    let results = try store.restore([
+        RestoreRecord(name: a, value: Data("new-a".utf8)),
+        RestoreRecord(name: b, value: Data("new-b".utf8)),
+    ], file: "secrets.dmg")
+
+    #expect(results == [.skipped(a, reason: "failed"), .restored(b)])
+    #expect(keychain.values == [a: Data("a".utf8), b: Data("new-b".utf8)])
+}
+
+@Test func restoreSkipsAValueThatIsNotSingleLineText() throws {
+    let keychain = FakeKeychain()
+    let store = SecretStore(keychain: keychain, approver: FakeApprover())
+    let token = try SecretName("token")
+    let fine = try SecretName("fine")
+
+    let results = try store.restore([
+        RestoreRecord(name: token, value: Data("a\nb".utf8)),
+        RestoreRecord(name: fine, value: value),
+    ], file: "secrets.dmg")
+
+    #expect(results == [.skipped(token, reason: "the value must be single-line text"), .restored(fine)])
+    #expect(keychain.names == [fine])
+}
+
+@Test func restoreReplacesAProtectedItemThatHasNoIndexValue() throws {
+    let keychain = FakeKeychain()
+    let name = try SecretName("token")
+    keychain.names.insert(name)
+
+    let results = try SecretStore(keychain: keychain, approver: FakeApprover())
+        .restore([RestoreRecord(name: name, value: value)], file: "secrets.dmg")
+
+    #expect(results == [.restored(name)])
+    #expect(keychain.values == [name: value])
+    #expect(keychain.operations == ["updateProtected", "addIndex", "addProtected", "updateIndex"])
+}
+
+// MARK: race windows while the approval is open
+
+@Test func restoreReservesTheIndexWhenTheSecretWasRemovedDuringApproval() throws {
+    let keychain = try stored(["token"])
+    let name = try SecretName("token")
+    let approver = FakeApprover()
+    approver.onApprove = {
+        keychain.deleteProtected(name)
+        keychain.deleteIndex(name)
+    }
+
+    let results = try SecretStore(keychain: keychain, approver: approver)
+        .restore([RestoreRecord(name: name, value: value)], file: "secrets.dmg")
+
+    #expect(results == [.restored(name)])
+    #expect(keychain.names == [name])
+    #expect(keychain.values == [name: value])
+    #expect(keychain.operations == [
+        "deleteProtected", "deleteIndex", "updateProtected", "addIndex", "addProtected", "updateIndex",
+    ])
+}
+
+@Test func restoreSkipsANameThatAppearedDuringApproval() throws {
+    let keychain = FakeKeychain()
+    let name = try SecretName("token")
+    let approver = FakeApprover()
+    approver.onApprove = {
+        keychain.names.insert(name)
+        keychain.values[name] = Data("appeared".utf8)
+    }
+
+    let results = try SecretStore(keychain: keychain, approver: approver)
+        .restore([RestoreRecord(name: name, value: value)], file: "secrets.dmg")
+
+    #expect(results == [.skipped(name, reason: "'token' already exists")])
+    #expect(keychain.names == [name])
+    #expect(keychain.values == [name: Data("appeared".utf8)])
+}
+
+@Test func restoreRecordsEachChangeOfANameForARerun() throws {
+    let keychain = FakeKeychain()
+    let name = try SecretName("token")
+    let approver = FakeApprover()
+    approver.onApprove = {
+        keychain.values[name] = Data("appeared".utf8)
+    }
+
+    let results = try SecretStore(keychain: keychain, approver: approver)
+        .restore([RestoreRecord(name: name, value: value)], file: "secrets.dmg")
+
+    #expect(results == [.skipped(name, reason: "the name 'token' changed while the approval was open. Run the import again")])
+    #expect(keychain.names == [name])
+    #expect(keychain.values == [name: Data("appeared".utf8)])
+}
+
+@Test func replaceReservesTheIndexWhenTheSecretVanishedDuringApproval() throws {
+    let keychain = try stored(["token"])
+    let name = try SecretName("token")
+    let approver = FakeApprover()
+    approver.onApprove = {
+        keychain.deleteProtected(name)
+        keychain.deleteIndex(name)
+    }
+
+    try SecretStore(keychain: keychain, approver: approver).replace(name, value: value)
+
+    #expect(keychain.names == [name])
+    #expect(keychain.values == [name: value])
+}
+
+@Test func restoreApprovesOnceAndUsesOneContextForEveryWrite() throws {
+    let keychain = try stored(["a", "b"])
+    let approver = FakeApprover()
+
+    let results = try SecretStore(keychain: keychain, approver: approver).restore([
+        RestoreRecord(name: try SecretName("a"), value: Data("new-a".utf8)),
+        RestoreRecord(name: try SecretName("b"), value: Data("new-b".utf8)),
+    ], file: "secrets.dmg")
+
+    #expect(results.allSatisfy { if case .restored = $0 { return true }; return false })
+    #expect(approver.responses.count == 1)
+    #expect(keychain.updateContexts.count == 2)
+    #expect(keychain.updateContexts.allSatisfy { $0 === approver.responses[0] })
+    #expect(keychain.updateContexts[0] === keychain.updateContexts[1])
 }

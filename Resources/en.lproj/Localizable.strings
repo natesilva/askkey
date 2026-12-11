@@ -9,6 +9,12 @@
 "dialog.run.end.one" = "\n\nThe program receives the value";
 "dialog.run.end.many" = "\n\nThe program receives the values";
 "dialog.run.omitted" = " [%lld more characters not shown]";
+"dialog.export.one" = "export this secret to a file:\n\nThe file %@ will hold its value under your passphrase";
+"dialog.export.many" = "export all %lld secrets to a file:\n\nThe file %@ will hold their values under your passphrase";
+"dialog.restore.one.replace" = "restore this secret from a file:\n\n%@\n\nThe file %@ holds its replacement; the old value is lost";
+"dialog.restore.one.add" = "restore this secret from a file:\n\n%@\n\nThe file %@ holds it under a name this Mac does not store yet";
+"dialog.restore.many.add" = "restore %lld secrets from a file:\n\nThe file %@ holds them; every name is new on this Mac";
+"dialog.restore.many.replace" = "restore %lld secrets from a file:\n\nThe file %@ holds them; %lld of them replace stored secrets:\n\n%@\n\nThe old values are lost";
 
 /* Window */
 "Keychain secrets that scripts and agents cannot read until you approve." = "Keychain secrets that scripts and agents cannot read until you approve.";

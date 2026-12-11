@@ -3,13 +3,61 @@ import Foundation
 
 public enum SecretInput {
     // A terminal in line mode silently drops input beyond MAX_CANON.
-    private static let terminalLimit = Int(MAX_CANON) - 1
+    static let terminalLimit = Int(MAX_CANON) - 1
 
     public static func read(for name: SecretName) throws -> Data {
         if isatty(STDIN_FILENO) == 0 {
             return try value(fromPipe: FileHandle.standardInput.readToEnd() ?? Data())
         }
         return try typedTwice(for: name, ask: prompt)
+    }
+
+    /// A passphrase prompt that never reads standard input, so a script cannot pipe one in.
+    public static func exportPassphrase() throws -> Data {
+        try exportPassphrase(read: prompt, isTerminal: { isatty(STDIN_FILENO) != 0 })
+    }
+
+    public static func exportPassphrase(
+        read: (String) throws -> Data,
+        isTerminal: () -> Bool
+    ) throws -> Data {
+        guard isTerminal() else {
+            throw askkeyTerminal()
+        }
+        let first = try checked(try read("New export passphrase: "))
+        guard try read("Type it again: ") == first else {
+            throw AskKeyError(.invalidInput, "the passphrases do not match. Nothing was written")
+        }
+        return first
+    }
+
+    public static func importPassphrase() throws -> Data {
+        try importPassphrase(read: prompt, isTerminal: { isatty(STDIN_FILENO) != 0 })
+    }
+
+    public static func importPassphrase(
+        read: (String) throws -> Data,
+        isTerminal: () -> Bool
+    ) throws -> Data {
+        guard isTerminal() else {
+            throw askkeyTerminal()
+        }
+        return try read("Passphrase for the export file: ")
+    }
+
+    private static func askkeyTerminal() -> AskKeyError {
+        AskKeyError(.approvalNotPossible, "the passphrase needs a terminal. Run askkey in an interactive terminal")
+    }
+
+    private static func checked(_ data: Data) throws -> Data {
+        let text = String(decoding: data, as: UTF8.self)
+        guard !text.isEmpty else {
+            throw AskKeyError(.invalidInput, "the passphrase is empty")
+        }
+        guard text.count >= 8 else {
+            throw AskKeyError(.invalidInput, "the passphrase must be at least 8 characters")
+        }
+        return data
     }
 
     static func typedTwice(for name: SecretName, ask: (String) throws -> Data) throws -> Data {
@@ -44,6 +92,15 @@ public enum SecretInput {
         guard readpassphrase(text, &buffer, buffer.count, RPP_REQUIRE_TTY) != nil else {
             throw AskKeyError(.other, "cannot read from the terminal")
         }
-        return buffer.withUnsafeBytes { Data($0.prefix { $0 != 0 }) }
+        return try typedLimit(buffer.withUnsafeBytes { Data($0.prefix { $0 != 0 }) })
+    }
+
+    /// The tty and this buffer both cut long lines, and a cut would silently turn a typed
+    /// secret into a different one; anything at or past the limit is refused instead.
+    static func typedLimit(_ data: Data) throws -> Data {
+        guard data.count < Self.terminalLimit else {
+            throw AskKeyError(.invalidInput, "the input is too long to type; give it on standard input")
+        }
+        return data
     }
 }
