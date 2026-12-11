@@ -93,19 +93,31 @@ func payloadWithUnknownOrMalformedContentIsInvalid(_ json: String) throws {
     }
 }
 
+@Test func payloadWithAWholeSecondDateIsInvalid() throws {
+    let json = #"{"version":1,"secrets":[{"name":"ok","value":"v","created":"2026-12-11T10:00:00Z"}]}"#
+
+    #expect(status { try SecretExportPayload.decode(Data(json.utf8)) } == .invalidInput)
+}
+
+@Test func payloadWithATrailingJunkDateIsInvalid() throws {
+    let json = #"{"version":1,"secrets":[{"name":"ok","value":"v","created":"2026-12-11T10:00:00Z junk 10:00:00.5"}]}"#
+
+    #expect(status { try SecretExportPayload.decode(Data(json.utf8)) } == .invalidInput)
+}
+
 @Test func payloadWithABadNameOrValueOrDateIsInvalid() throws {
     #expect(status {
-        try SecretExportPayload.decode(Data(#"{"version":1,"secrets":[{"name":"bad space","value":"v"}]"#.utf8))
+        try SecretExportPayload.decode(Data(#"{"version":1,"secrets":[{"name":"bad space","value":"v"}]}"#.utf8))
     } == .invalidInput)
     #expect(status {
-        try SecretExportPayload.decode(Data(#"{"version":1,"secrets":[{"name":"ok","value":"a\nb"}]"#.utf8))
+        try SecretExportPayload.decode(Data(#"{"version":1,"secrets":[{"name":"ok","value":"a\nb"}]}"#.utf8))
     } == .invalidInput)
     #expect(status {
-        try SecretExportPayload.decode(Data(#"{"version":1,"secrets":[{"name":"ok","value":"a\u0000b"}]"#.utf8))
+        try SecretExportPayload.decode(Data(#"{"version":1,"secrets":[{"name":"ok","value":"a\u0000b"}]}"#.utf8))
     } == .invalidInput)
     #expect(status {
         try SecretExportPayload.decode(Data(
-            #"{"version":1,"secrets":[{"name":"ok","value":"v","created":"yesterday"}]"#.utf8))
+            #"{"version":1,"secrets":[{"name":"ok","value":"v","created":"yesterday"}]}"#.utf8))
     } == .invalidInput)
 }
 
@@ -587,6 +599,19 @@ private func record(_ raw: String, _ value: String) throws -> SecretExportPayloa
             throw AskKeyError(.invalidInput, "the file does not hold a valid askkey export payload")
         }.report
     } == .invalidInput)
+}
+
+@Test func hdiutilWarningsDoNotHideTheFailureDetail() throws {
+    let error = Data("""
+hdiutil: WARNING: 'hdiutil attach -readonly ...' is deprecated.
+Please use 'diskutil image attach --readOnly ...' instead.
+hdiutil: attach failed - Resource temporarily unavailable
+""".utf8)
+
+    let detail = EncryptedImage.detail(error, Data())
+    #expect(detail.contains("Resource temporarily unavailable"))
+    #expect(!detail.contains("hdiutil: WARNING:"))
+    #expect(!detail.contains("Please use"))
 }
 
 // MARK: real disk images

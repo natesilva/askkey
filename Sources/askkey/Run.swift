@@ -34,20 +34,29 @@ struct Run: ParsableCommand {
             environment: environment)
     }
 
-    private func replaceProcess(program: String, arguments: [Data], environment: [Data]) throws {
-        func cStrings(_ strings: [Data]) -> [UnsafeMutablePointer<CChar>?] {
-            strings.map { string in
-                let copy = UnsafeMutablePointer<CChar>.allocate(capacity: string.count + 1)
-                string.withUnsafeBytes { bytes in
-                    copy.withMemoryRebound(to: UInt8.self, capacity: bytes.count) {
-                        $0.update(from: bytes.bindMemory(to: UInt8.self).baseAddress!, count: bytes.count)
-                    }
+    static func cStrings(_ strings: [Data]) -> [UnsafeMutablePointer<CChar>?] {
+        strings.map { string in
+            let copy = UnsafeMutablePointer<CChar>.allocate(capacity: string.count + 1)
+            copy.initialize(repeating: 0, count: string.count + 1)
+            string.withUnsafeBytes { bytes in
+                guard let base = bytes.baseAddress else {
+                    return
                 }
-                copy[string.count] = 0
-                return copy
-            } + [nil]
+                copy.update(from: base.assumingMemoryBound(to: CChar.self), count: bytes.count)
+            }
+            return copy
+        } + [nil]
+    }
+
+    private func replaceProcess(program: String, arguments: [Data], environment: [Data]) throws {
+        let argv = Self.cStrings(arguments)
+        let environment = Self.cStrings(environment)
+        defer {
+            for pointer in argv + environment {
+                pointer?.deallocate()
+            }
         }
-        execve(program, cStrings(arguments), cStrings(environment))
+        execve(program, argv, environment)
         throw AskKeyError(.other, "cannot run \(program): \(String(cString: strerror(errno)))")
     }
 }

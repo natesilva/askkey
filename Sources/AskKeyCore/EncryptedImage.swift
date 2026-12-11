@@ -165,7 +165,8 @@ public enum EncryptedImage {
     // MARK: mounting
 
     private static func refuseAlreadyAttached(_ file: URL) throws {
-        guard attachedImages().contains(where: { $0.path == standardPath(file) }) else {
+        let path = standardPath(file.path)
+        guard attachedImages().contains(where: { $0.path == path }) else {
             return
         }
         throw AskKeyError(.invalidInput, "the image is already attached. Detach it and run the import again")
@@ -176,7 +177,8 @@ public enum EncryptedImage {
     /// silently attached mount. A failed query reads as not-encrypted, which refuses the
     /// import, so the check fails closed.
     private static func isEncrypted(_ file: URL) -> Bool {
-        attachedImages().first { $0.path == standardPath(file) }?.encrypted ?? false
+        let path = standardPath(file.path)
+        return attachedImages().first { $0.path == path }?.encrypted ?? false
     }
 
     private static func attachedImages() -> [AttachedImage] {
@@ -189,7 +191,8 @@ public enum EncryptedImage {
         }
         return images.compactMap { image in
             guard let path = image["image-path"] as? String else { return nil }
-            return AttachedImage(path: path, encrypted: (image["image-encrypted"] as? Bool) == true)
+            return AttachedImage(
+                path: standardPath(path), encrypted: (image["image-encrypted"] as? Bool) == true)
         }
     }
 
@@ -242,8 +245,12 @@ public enum EncryptedImage {
         }
     }
 
-    private static func standardPath(_ url: URL) -> String {
-        url.resolvingSymlinksInPath().path
+    private static func standardPath(_ path: String) -> String {
+        guard let resolved = realpath(path, nil) else {
+            return URL(filePath: path).standardizedFileURL.path
+        }
+        defer { free(resolved) }
+        return String(cString: resolved)
     }
 
     private static func isSymbolicLink(_ path: String) -> Bool {
@@ -288,9 +295,24 @@ public enum EncryptedImage {
         try spawn(URL(filePath: tool), arguments, stdin: stdin)
     }
 
-    private static func detail(_ error: Data, _ output: Data) -> String {
+    static func detail(_ error: Data, _ output: Data) -> String {
         let text = [error, output].compactMap { data -> String? in
-            let value = String(decoding: data, as: UTF8.self).trimmingCharacters(in: .whitespacesAndNewlines)
+            let lines = String(decoding: data, as: UTF8.self)
+                .split(separator: "\n", omittingEmptySubsequences: false)
+            var kept: [String] = []
+            var skipContinuation = false
+            for line in lines {
+                if skipContinuation {
+                    skipContinuation = false
+                    continue
+                }
+                if line.hasPrefix("hdiutil: WARNING:") {
+                    skipContinuation = true
+                    continue
+                }
+                kept.append(String(line))
+            }
+            let value = kept.joined(separator: "\n").trimmingCharacters(in: .whitespacesAndNewlines)
             return value.isEmpty ? nil : value
         }
         .joined(separator: " ")

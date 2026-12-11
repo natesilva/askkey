@@ -76,19 +76,22 @@ public struct SecretExportPayload: Equatable, Sendable {
     private static let encoder: JSONEncoder = {
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes]
+        let format = Date.ISO8601FormatStyle(includingFractionalSeconds: true)
         encoder.dateEncodingStrategy = .custom { date, encoder in
             var container = encoder.singleValueContainer()
-            try container.encode(Self.isoString(date))
+            try container.encode(date.formatted(format))
         }
         return encoder
     }()
 
     private static let decoder: JSONDecoder = {
         let decoder = JSONDecoder()
+        let format = Date.ISO8601FormatStyle(includingFractionalSeconds: true)
         decoder.dateDecodingStrategy = .custom { decoder in
             let container = try decoder.singleValueContainer()
             let raw = try container.decode(String.self)
-            guard let date = Self.isoDate(raw) else {
+            let pattern = /\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d+(Z|[+-]\d{2}:\d{2})/
+            guard raw.wholeMatch(of: pattern) != nil, let date = try? format.parse(raw) else {
                 throw DecodingError.dataCorruptedError(
                     in: container, debugDescription: "the date '\(raw)' is not valid ISO 8601")
             }
@@ -96,23 +99,6 @@ public struct SecretExportPayload: Equatable, Sendable {
         }
         return decoder
     }()
-
-    private static func isoString(_ date: Date) -> String {
-        let formatter = ISO8601DateFormatter()
-        formatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
-        return formatter.string(from: date)
-    }
-
-    private static func isoDate(_ raw: String) -> Date? {
-        let precise = ISO8601DateFormatter()
-        precise.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
-        if let date = precise.date(from: raw) {
-            return date
-        }
-        let whole = ISO8601DateFormatter()
-        whole.formatOptions = [.withInternetDateTime]
-        return whole.date(from: raw)
-    }
 }
 
 private struct Wire: Codable {

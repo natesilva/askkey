@@ -89,10 +89,6 @@ public struct RunRequest {
     }
 
     private static func physical(_ path: String) throws -> String {
-        let components = path.split(separator: "/")
-        guard components.contains(".") || components.contains("..") else {
-            return path
-        }
         guard let resolved = realpath(path, nil) else {
             throw AskKeyError(.invalidInput, "cannot resolve '\(path)'")
         }

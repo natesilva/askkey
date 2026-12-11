@@ -26,7 +26,7 @@ public struct LocalApprover: Approver {
         }
         if answered.wait(timeout: .now() + Self.timeLimit) == .timedOut {
             context.invalidate()
-            answered.wait()
+            _ = answered.wait(timeout: .now() + .seconds(1))
             throw AskKeyError(.timeLimit, "there was no answer within the time limit")
         }
         guard outcome.approved else {

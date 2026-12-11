@@ -8,7 +8,7 @@ Lets a user carry every stored secret from one Mac, Mac volume, or user account 
 ## Requirements
 
 ### Requirement: Export writes one encrypted disk image
-`askkey export FILE` SHALL write every secret into a passphrase-encrypted disk image in the standard macOS format, one payload file holding a format version and every name, value, creation date, and modification date. FILE without an extension SHALL get .dmg added, and the written name SHALL appear equally in the dialog, the already-exists error, and the report. askkey SHALL write nothing when askkey lists no secrets or when the written name already exists.
+`askkey export FILE` SHALL write every secret into a passphrase-encrypted disk image in the standard macOS format, one payload file holding a format version and every name, value, creation date, and modification date. Dates SHALL use ISO 8601 with fractional seconds. FILE without an extension SHALL get .dmg added, and the written name SHALL appear equally in the dialog, the already-exists error, and the report. askkey SHALL write nothing when askkey lists no secrets or when the written name already exists.
 
 #### Scenario: Successful export
 - **WHEN** the user runs `askkey export secrets.dmg` with two secrets stored
@@ -29,6 +29,10 @@ Lets a user carry every stored secret from one Mac, Mac volume, or user account 
 #### Scenario: Recoverable without askkey
 - **WHEN** a Mac without askkey opens the exported image with the export passphrase
 - **THEN** the payload file appears and can be read
+
+#### Scenario: Date without fractional seconds
+- **WHEN** a payload holds the date `2026-12-11T10:00:00Z`
+- **THEN** askkey fails with status 64 and stores nothing
 
 ### Requirement: The export passphrase comes from a hidden prompt
 `askkey export` SHALL read the passphrase from a hidden prompt, typed twice, and SHALL reject a mismatch, an empty, short, or terminal-limit-length passphrase with status 64. The passphrase SHALL reach the tool as its exact typed bytes, so the same passphrase typed again in Finder opens the file. askkey MUST NOT accept it as an argument, from standard input, or an environment value, and SHALL pass it through a pipe. Without a terminal, `askkey export` SHALL fail before any prompt.
@@ -99,6 +103,12 @@ askkey SHALL hold the file content in memory until every input is collected and 
 #### Scenario: Bad record
 - **WHEN** the file holds a name that breaks the name rules
 - **THEN** askkey fails with status 64 and stores nothing, even when other records are valid
+
+askkey SHALL report the hdiutil failure without including hdiutil warning lines before the failure detail.
+
+#### Scenario: hdiutil prints a warning and an error
+- **WHEN** hdiutil writes a deprecation warning and then an error
+- **THEN** the error message includes the error and omits the warning
 
 ### Requirement: Import accepts only askkey's image
 `askkey import` SHALL refuse with status 64 and store nothing when the image is already attached, when the attached image is not an encrypted image, or when the payload entry is a symbolic link. A payload file that holds the same name twice SHALL be invalid with status 64. askkey SHALL detach the image by its device, and SHALL treat a failed detach after reading the payload as an error before anything is stored.

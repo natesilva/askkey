@@ -2,6 +2,7 @@ import Foundation
 import Testing
 
 @testable import AskKeyCore
+@testable import askkey
 
 private func request(
     env: [String] = ["TOKEN=token"], command: [String] = ["ls"],
@@ -54,6 +55,39 @@ func rejectsBadVariables(_ env: [String]) {
     #expect(throws: AskKeyError.self) {
         try request().environment(from: [:], values: [SecretName("token"): Data([0x61, 0])])
     }
+}
+
+
+@Test func preservesAnEmptyArgument() throws {
+    let request = try request(command: ["echo", ""])
+
+    #expect(request.argumentVector == ["echo", ""])
+}
+
+@Test func resolvesASymlinkToThePhysicalProgram() throws {
+    let directory = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+    try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+    defer { try? FileManager.default.removeItem(at: directory) }
+    let link = directory.appending(path: "tool")
+    try FileManager.default.createSymbolicLink(
+        at: link, withDestinationURL: URL(filePath: "/bin/ls"))
+
+    #expect(try request(command: [link.path]).program == "/bin/ls")
+}
+
+@Test func buildsCStringsForEmptyAndNonEmptyArguments() throws {
+    let strings = Run.cStrings([Data(), Data("value".utf8)])
+    defer {
+        for string in strings {
+            string?.deallocate()
+        }
+    }
+
+    let empty = try #require(strings[0])
+    let value = try #require(strings[1])
+    #expect(strings[2] == nil)
+    #expect(String(cString: empty).isEmpty)
+    #expect(String(cString: value) == "value")
 }
 
 
