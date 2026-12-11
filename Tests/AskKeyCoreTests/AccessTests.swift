@@ -23,6 +23,74 @@ private func reason(_ arguments: [String], program: String = "/opt/bin/gh") thro
 }
 
 @Test(arguments: [
+    ("secrets.dmg", "secrets.dmg"),
+    ("my secrets.dmg", "\"my secrets.dmg\""),
+])
+func exportReasonForOneSecretStatesTheFile(_ file: String, _ shown: String) throws {
+    let access = Access.export(try names(["a"]), file: file)
+
+    #expect(try access.reason() == "export this secret to a file:\n\nThe file \(shown) will hold its value under your passphrase")
+}
+
+@Test func exportReasonForManySecretsStatesTheCountAndTheFile() throws {
+    let access = Access.export(try names(["a", "b"]), file: "secrets.dmg")
+
+    #expect(try access.reason() == "export all 2 secrets to a file:\n\nThe file secrets.dmg will hold their values under your passphrase")
+}
+
+@Test func restoreReasonForOneReplacedSecretNamesItAndSaysTheOldValueIsLost() throws {
+    let access = Access.restore(try names(["a"]), replaces: try names(["a"]), file: "secrets.dmg")
+
+    #expect(try access.reason() == "restore this secret from a file:\n\na\n\nThe file secrets.dmg holds its replacement; the old value is lost")
+}
+
+@Test func restoreReasonForOneNewSecretNamesIt() throws {
+    let access = Access.restore(try names(["a"]), replaces: [], file: "secrets.dmg")
+
+    #expect(try access.reason() == "restore this secret from a file:\n\na\n\nThe file secrets.dmg holds it under a name this Mac does not store yet")
+}
+
+@Test func restoreReasonForAllNewSecretsSaysEveryNameIsNew() throws {
+    let access = Access.restore(try names(["a", "b"]), replaces: [], file: "secrets.dmg")
+
+    #expect(try access.reason() == "restore 2 secrets from a file:\n\nThe file secrets.dmg holds them; every name is new on this Mac")
+}
+
+@Test func restoreReasonForManySecretsListsTheReplacedNames() throws {
+    let replaces = try names(["a", "c"])
+    let access = Access.restore(try names(["a", "b", "c"]), replaces: replaces, file: "secrets.dmg")
+
+    #expect(try access.reason() ==
+            "restore 3 secrets from a file:\n\nThe file secrets.dmg holds them; 2 of them replace stored secrets:\n\na\nc\n\nThe old values are lost")
+}
+
+@Test func restoreReasonTrimsTheReplacedListUnderTheDialogLimit() throws {
+    let replaced = try names((0..<8).map { "\($0)" + String(repeating: "n", count: 120) })
+    let others = try names(["extra-one", "extra-two"])
+    let access = Access.restore(others + replaced, replaces: replaced, file: "secrets.dmg")
+    let text = try access.reason()
+
+    #expect(text.count <= Access.reasonLimit)
+    #expect(text.hasSuffix("The old values are lost"))
+    #expect(text.contains("\nAnd "))
+    #expect(text.contains("8 of them replace stored secrets:"))
+    let listed = replaced.filter { text.contains($0.description) }
+    #expect(!listed.isEmpty)
+    #expect(listed.count < replaced.count)
+    for name in listed {
+        #expect(text.contains("\n\(name.description)\n"))
+    }
+}
+
+@Test func restoreReasonFailsWhenEvenOneLineDoesNotFit() throws {
+    let file = String(repeating: "g", count: 600)
+
+    #expect(throws: AskKeyError.self) {
+        try Access.restore(try names(["a"]), replaces: try names(["a"]), file: file).reason()
+    }
+}
+
+@Test(arguments: [
     ("a\u{202e}b", "a\\xe2\\x80\\xaeb"),
     ("line\nbreak", "line\\x0abreak"),
     ("two words", "\"two words\""),

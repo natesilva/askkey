@@ -24,6 +24,47 @@ A name has 1 to 128 ASCII letters, digits, `.`, `_`, `/`, or `-`, and does not s
 
 If you like a shorter command, add `alias ak=askkey` to your shell configuration.
 
+## Backup and restore
+
+`export` writes every secret into one AES-256 encrypted disk image in the standard macOS format:
+
+```sh
+askkey export secrets.dmg    # type a passphrase twice at a hidden prompt
+askkey import secrets.dmg    # type the passphrase; restores every secret
+```
+
+The image needs one approval dialog that states the number of secrets before anything is written.
+A name without the `.dmg` extension gets it added. The file is created so that only you can read it,
+appears only when complete, and holds the names, values, and dates as readable JSON
+(`askkey-secrets.json`) inside the image. If the export stops early (for example with Ctrl-C), a
+`.askkey-export-` staging folder can remain next to the file; it is owner-only, and the next
+export removes it.
+
+Use a long, unique passphrase, and keep it with the file in your password manager. A lost
+passphrase makes the file dead: nothing recovers it. Keep the file out of cloud-synced
+folders, and delete it after a successful import if you do not want a copy at rest.
+
+**Warning: a password reset done outside System Settings empties the data protection
+keychain.** For example, a password change with `dscl` is such a reset. At the next login,
+macOS replaces that keychain with an empty one, every app's items in it are lost, and only
+the export file remains. A password change inside System Settings does not do this.
+
+Because the image is a standard macOS encrypted image, it opens on any Mac without askkey:
+double-click it, enter the passphrase, and read `askkey-secrets.json` inside.
+
+| Failure | Time Machine full-disk restore | Export file |
+|---|---|---|
+| Dead or erased Mac | restores the disk as it was; items come back if the account and password are unchanged | works |
+| Same Mac, keybag broken by an out-of-band password reset | does not help: the backed-up keychain files only open with the password lineage that made them | works |
+| Replacement Mac | does not help: items are bound to the old device | works |
+| Fresh user account on the same Mac | does not help | works |
+
+`import` stores each secret with fresh macOS protection on the machine it runs on. One
+approval covers the whole restore; the dialog states how many secrets the file holds and
+names the ones it will replace (the list shows the replaced names that fit, then "And N more.").
+Refusing it stores nothing. A failed write skips only that secret, and the report says so.
+Re-running after an interruption stores the rest.
+
 ## Window
 
 Open askkey from an Applications folder. The window manages your secrets without a terminal.
@@ -69,7 +110,7 @@ macOS decides how you approve. It offers Touch ID, your login password, and Appl
 
 ## What askkey does not protect
 
-askkey guarantees one thing: **no stored value is released without your approval.** The dialog on your Mac names the secrets.
+askkey guarantees one thing: **no stored value is released without your approval.** The dialog on your Mac names the secrets. Batch dialogs name the set: `export` states how many secrets and the file, and `import` names the secrets it will replace, as many as fit followed by "And N more." The dialogs of `get`, `run`, `set`, `remove`, and the window name each of their secrets.
 
 - **Read each dialog.** Any process can run askkey and hope that you approve. Read every name in it, and cancel a dialog that you do not expect.
 - **Adding needs no approval.** A process can create a secret under a name before you do, with a value that it chooses. If `askkey set NAME` shows a replace dialog for a secret that you did not store, cancel it, run `askkey remove NAME`, then run `askkey set NAME` again. A process that can control the window can also add a secret there.
