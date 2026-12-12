@@ -5,3 +5,4 @@ dist/
 profiles
 *.provisionprofile
 mise.local.toml
+.orca
