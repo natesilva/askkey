@@ -5,6 +5,23 @@ cd ${0:A:h:h}
 
 : ${ASKKEY_NOTARY_PROFILE:?}
 
+fail() {
+  echo "release.sh: $1" >&2
+  exit 1
+}
+
+version=$(sed -n 's/.*version: "\([0-9][0-9.]*\)".*/\1/p' Sources/askkey/AskKeyCommand.swift)
+: ${version:?}
+tag=v$version
+
+git fetch --quiet origin main --tags
+[[ -z $(git status --porcelain) ]] || fail "the working tree has uncommitted or untracked changes."
+commit=$(git rev-parse HEAD)
+[[ $commit == $(git rev-parse origin/main) ]] || fail "HEAD is not the tip of origin/main. Push or merge first."
+git rev-parse -q --verify refs/tags/$tag >/dev/null && fail "the tag $tag exists locally. Raise the version."
+git ls-remote --exit-code --tags origin refs/tags/$tag >/dev/null 2>&1 && fail "the tag $tag exists on the remote. Raise the version."
+gh auth status >/dev/null 2>&1 || fail "gh is not authenticated. Run 'gh auth login'."
+
 rm -rf dist
 swift test
 scripts/bundle.sh release
@@ -13,7 +30,8 @@ app=build/askkey.app
 program=$app/Contents/MacOS/askkey
 lipo $program -verify_arch arm64
 lipo $program -verify_arch x86_64
-version=$(plutil -extract CFBundleShortVersionString raw $app/Contents/Info.plist)
+built_version=$(plutil -extract CFBundleShortVersionString raw $app/Contents/Info.plist)
+[[ $built_version == $version ]] || fail "the built version $built_version differs from $version in AskKeyCommand.swift."
 
 work=$(mktemp -d)
 trap 'rm -rf $work' EXIT
@@ -35,3 +53,5 @@ spctl --assess --type execute --verbose $app
 mkdir dist
 ditto -c -k --keepParent $app dist/askkey-$version.zip
 shasum -a 256 dist/askkey-$version.zip
+
+gh release create $tag dist/askkey-$version.zip --target $commit --title "askkey $version" --generate-notes

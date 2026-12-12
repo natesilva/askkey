@@ -1,6 +1,6 @@
 # askkey
 
-Keychain secrets that scripts and agents cannot read until you approve. Each use shows a dialog that names the secrets. This project is in development and has no release yet.
+Keychain secrets that scripts and agents cannot read until you approve. Each use shows a dialog that names the secrets. Download the latest zip from the [releases page](https://github.com/natesilva/askkey/releases).
 
 With the `security` command, any process of your user can read a keychain item after you select "Always Allow". askkey stores its own items, and macOS itself requires your approval before it releases one.
 
@@ -162,7 +162,7 @@ Messages from askkey start with `askkey:`. After `run` starts a program, the sta
 
 ## Install
 
-1. Unzip `askkey-<version>.zip` and move `askkey.app` to `/Applications`.
+1. Download `askkey-<version>.zip` from the [releases page](https://github.com/natesilva/askkey/releases), unzip it, and move `askkey.app` to `/Applications`.
 2. Open the app and select **Install Command Line Tool**.
 
 This creates the commands `askkey` and `ak`:
