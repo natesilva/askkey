@@ -26,7 +26,7 @@ public enum SecretInput {
         }
         let first = try checked(try read("New export passphrase: "))
         guard try read("Type it again: ") == first else {
-            throw AskKeyError(.invalidInput, "the passphrases do not match. Nothing was written")
+            throw AskKeyError(.invalidInput, localized: "the passphrases do not match. Nothing was written")
         }
         return first
     }
@@ -46,17 +46,15 @@ public enum SecretInput {
     }
 
     private static func askkeyTerminal() -> AskKeyError {
-        AskKeyError(.approvalNotPossible, "the passphrase needs a terminal. Run askkey in an interactive terminal")
+        AskKeyError(.approvalNotPossible, localized: "the passphrase needs a terminal. Run askkey in an interactive terminal")
     }
 
     private static func utf8(_ data: Data) throws -> Data {
         guard String(data: data, encoding: .utf8) != nil else {
-            throw AskKeyError(.invalidInput, "the passphrase is not valid UTF-8")
+            throw AskKeyError(.invalidInput, localized: "the passphrase is not valid UTF-8")
         }
         guard data.count <= EncryptedArchive.maximumPassphraseBytes else {
-            throw AskKeyError(
-                .invalidInput,
-                "the passphrase is longer than \(EncryptedArchive.maximumPassphraseBytes) bytes")
+            throw AskKeyError(.invalidInput, localized: "the passphrase is longer than \(EncryptedArchive.maximumPassphraseBytes) bytes")
         }
         return data
     }
@@ -64,10 +62,10 @@ public enum SecretInput {
     private static func checked(_ data: Data) throws -> Data {
         let text = String(decoding: try utf8(data), as: UTF8.self)
         guard !text.isEmpty else {
-            throw AskKeyError(.invalidInput, "the passphrase is empty")
+            throw AskKeyError(.invalidInput, localized: "the passphrase is empty")
         }
         guard text.count >= 8 else {
-            throw AskKeyError(.invalidInput, "the passphrase must be at least 8 characters")
+            throw AskKeyError(.invalidInput, localized: "the passphrase must be at least 8 characters")
         }
         return data
     }
@@ -75,7 +73,7 @@ public enum SecretInput {
     static func typedTwice(for name: SecretName, ask: (String) throws -> Data) throws -> Data {
         let first = try value(fromTerminal: ask("Value for \(name): "))
         guard try ask("Type it again: ") == first else {
-            throw AskKeyError(.invalidInput, "the values do not match. Nothing was stored")
+            throw AskKeyError(.invalidInput, localized: "the values do not match. Nothing was stored")
         }
         return first
     }
@@ -86,14 +84,14 @@ public enum SecretInput {
 
     static func value(fromTerminal data: Data) throws -> Data {
         guard data.count < terminalLimit else {
-            throw AskKeyError(.invalidInput, "the value is too long to type. Give it on standard input")
+            throw AskKeyError(.invalidInput, localized: "the value is too long to type. Give it on standard input")
         }
         return try nonEmpty(data)
     }
 
     private static func nonEmpty(_ data: Data) throws -> Data {
         guard !data.isEmpty else {
-            throw AskKeyError(.invalidInput, "the value is empty")
+            throw AskKeyError(.invalidInput, localized: "the value is empty")
         }
         return Data(data)
     }
@@ -102,7 +100,7 @@ public enum SecretInput {
         var buffer = [CChar](repeating: 0, count: terminalLimit + 2)
         defer { buffer.withUnsafeMutableBytes { _ = memset_s($0.baseAddress, $0.count, 0, $0.count) } }
         guard readpassphrase(text, &buffer, buffer.count, RPP_REQUIRE_TTY) != nil else {
-            throw AskKeyError(.other, "cannot read from the terminal")
+            throw AskKeyError(.other, localized: "cannot read from the terminal")
         }
         return try typedLimit(buffer.withUnsafeBytes { Data($0.prefix { $0 != 0 }) })
     }
@@ -111,7 +109,7 @@ public enum SecretInput {
     /// secret into a different one; anything at or past the limit is refused instead.
     static func typedLimit(_ data: Data) throws -> Data {
         guard data.count < Self.terminalLimit else {
-            throw AskKeyError(.invalidInput, "the input is too long to type; give it on standard input")
+            throw AskKeyError(.invalidInput, localized: "the input is too long to type; give it on standard input")
         }
         return data
     }

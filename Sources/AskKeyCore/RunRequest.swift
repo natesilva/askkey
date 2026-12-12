@@ -19,16 +19,16 @@ public struct RunRequest {
 
     public init(env: [String], command: [String], searchPath: String, directory: String) throws {
         guard !env.isEmpty else {
-            throw AskKeyError(.invalidInput, "give at least one --env VAR=NAME")
+            throw AskKeyError(.invalidInput, localized: "give at least one --env VAR=NAME")
         }
         guard let first = command.first else {
-            throw AskKeyError(.invalidInput, "give a command after '--'")
+            throw AskKeyError(.invalidInput, localized: "give a command after '--'")
         }
         var variables: [Variable] = []
         for assignment in env {
             let variable = try Self.parse(assignment)
             guard !variables.contains(where: { $0.variable == variable.variable }) else {
-                throw AskKeyError(.invalidInput, "\(variable.variable) is given twice")
+                throw AskKeyError(.invalidInput, localized: "\(variable.variable) is given twice")
             }
             variables.append(variable)
         }
@@ -46,8 +46,7 @@ public struct RunRequest {
         var environment = inherited.filter { !$0.key.hasPrefix("DYLD_") }.mapValues { Data($0.utf8) }
         for assignment in variables {
             guard let value = values[assignment.secret], !value.contains(0) else {
-                throw AskKeyError(
-                    .invalidInput, "'\(assignment.secret)' cannot be put in an environment variable")
+                throw AskKeyError(.invalidInput, localized: "'\(assignment.secret.description)' cannot be put in an environment variable")
             }
             environment[assignment.variable] = value
         }
@@ -57,14 +56,14 @@ public struct RunRequest {
     private static func parse(_ assignment: String) throws -> Variable {
         let parts = assignment.split(separator: "=", maxSplits: 1, omittingEmptySubsequences: false)
         guard parts.count == 2 else {
-            throw AskKeyError(.invalidInput, "--env needs the form VAR=NAME")
+            throw AskKeyError(.invalidInput, localized: "--env needs the form VAR=NAME")
         }
         let variable = String(parts[0])
         guard variable.wholeMatch(of: /[A-Za-z_][A-Za-z0-9_]*/) != nil else {
-            throw AskKeyError(.invalidInput, "VAR in --env must match [A-Za-z_][A-Za-z0-9_]*")
+            throw AskKeyError(.invalidInput, localized: "VAR in --env must match [A-Za-z_][A-Za-z0-9_]*")
         }
         guard !variable.hasPrefix("DYLD_") else {
-            throw AskKeyError(.invalidInput, "DYLD_ variables are not allowed")
+            throw AskKeyError(.invalidInput, localized: "DYLD_ variables are not allowed")
         }
         return Variable(variable: variable, secret: try SecretName(String(parts[1])))
     }
@@ -83,14 +82,14 @@ public struct RunRequest {
                 && !isDirectory.boolValue && FileManager.default.isExecutableFile(atPath: path)
         }
         guard !command.isEmpty, let found else {
-            throw AskKeyError(.invalidInput, "'\(command)' is not an executable program")
+            throw AskKeyError(.invalidInput, localized: "'\(command)' is not an executable program")
         }
         return try physical(found)
     }
 
     private static func physical(_ path: String) throws -> String {
         guard let resolved = realpath(path, nil) else {
-            throw AskKeyError(.invalidInput, "cannot resolve '\(path)'")
+            throw AskKeyError(.invalidInput, localized: "cannot resolve '\(path)'")
         }
         defer { free(resolved) }
         return String(cString: resolved)

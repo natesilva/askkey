@@ -11,9 +11,7 @@ public struct SecretName: Hashable, Sendable, CustomStringConvertible {
             }
         }
         guard allowed, (1...Self.maximumLength).contains(raw.utf8.count), !raw.hasPrefix("-") else {
-            throw AskKeyError(
-                .invalidInput,
-                "a name has 1 to \(Self.maximumLength) ASCII letters, digits, '.', '_', '/', or '-', and does not start with '-'")
+            throw AskKeyError(.invalidInput, localized: "a name has 1 to \(Self.maximumLength) ASCII letters, digits, '.', '_', '/', or '-', and does not start with '-'")
         }
         description = raw
     }

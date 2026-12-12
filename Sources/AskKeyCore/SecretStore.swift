@@ -71,8 +71,7 @@ public struct SecretStore: Sendable {
         var values: [SecretName: Data] = [:]
         for name in access.names {
             guard let value = try keychain.readProtected(name, context: context) else {
-                throw AskKeyError(
-                    .unreadable, "'\(name)' can no longer be read. Run 'askkey remove \(name)', then set it again")
+                throw AskKeyError(.unreadable, localized: "'\(name.description)' can no longer be read. Run 'askkey remove \(name.description)', then set it again")
             }
             values[name] = value
         }
@@ -137,7 +136,7 @@ public struct SecretStore: Sendable {
             throw error
         }
         guard added == .added else {
-            throw AskKeyError(.other, "the name '\(name)' changed while the approval was open. Run the import again")
+            throw AskKeyError(.other, localized: "the name '\(name.description)' changed while the approval was open. Run the import again")
         }
         try? keychain.updateIndex(name, data: stamp)
     }
@@ -164,7 +163,7 @@ public struct SecretStore: Sendable {
     public func requireExisting(_ names: [SecretName]) throws {
         let index = Set(try keychain.index().map(\.name))
         for name in names where !index.contains(name) {
-            throw AskKeyError(.unknownName, "there is no secret named '\(name)'")
+            throw AskKeyError(.unknownName, localized: "there is no secret named '\(name.description)'")
         }
     }
 
@@ -176,7 +175,7 @@ public struct SecretStore: Sendable {
         guard let text = String(data: value, encoding: .utf8),
               !text.contains("\u{0000}"),
               !text.contains(where: { $0.isNewline }) else {
-            throw AskKeyError(.invalidInput, "the value must be single-line text")
+            throw AskKeyError(.invalidInput, localized: "the value must be single-line text")
         }
     }
 

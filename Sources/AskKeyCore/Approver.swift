@@ -27,7 +27,7 @@ public struct LocalApprover: Approver {
         if answered.wait(timeout: .now() + Self.timeLimit) == .timedOut {
             context.invalidate()
             _ = answered.wait(timeout: .now() + .seconds(1))
-            throw AskKeyError(.timeLimit, "there was no answer within the time limit")
+            throw AskKeyError(.timeLimit, localized: "there was no answer within the time limit")
         }
         guard outcome.approved else {
             throw Self.failure(outcome.error)
@@ -38,16 +38,16 @@ public struct LocalApprover: Approver {
 
     static func failure(_ error: (any Error)?) -> AskKeyError {
         guard let error = error as? LAError else {
-            return AskKeyError(.other, "approval failed: \(error?.localizedDescription ?? "unknown error")")
+            return AskKeyError(.other, localized: "approval failed: \(error?.localizedDescription ?? AskKeyError.unknownReason)")
         }
         switch error.code {
         case .userCancel, .userFallback, .authenticationFailed:
-            return AskKeyError(.refused, "the request was not approved")
+            return AskKeyError(.refused, localized: "the request was not approved")
         case .notInteractive, .systemCancel, .passcodeNotSet, .biometryNotAvailable,
             .biometryNotEnrolled, .biometryLockout, .companionNotAvailable:
-            return AskKeyError(.approvalNotPossible, "approval is not possible: \(error.localizedDescription)")
+            return AskKeyError(.approvalNotPossible, localized: "approval is not possible: \(error.localizedDescription)")
         default:
-            return AskKeyError(.other, "approval failed: \(error.localizedDescription)")
+            return AskKeyError(.other, localized: "approval failed: \(error.localizedDescription)")
         }
     }
 }

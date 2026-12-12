@@ -86,10 +86,10 @@ public enum Access: Sendable {
                 replaces.contains(name)
                 ? text(
                     "dialog.restore.one.replace",
-                    "restore this secret from a file:\n\n\(name)\n\nThe file \(path) holds its replacement; the old value is lost")
+                    "restore this secret from a file:\n\n\(name.description)\n\nThe file \(path) holds its replacement; the old value is lost")
                 : text(
                     "dialog.restore.one.add",
-                    "restore this secret from a file:\n\n\(name)\n\nThe file \(path) holds it under a name this Mac does not store yet"))
+                    "restore this secret from a file:\n\n\(name.description)\n\nThe file \(path) holds it under a name this Mac does not store yet"))
         }
         guard !replaces.isEmpty else {
             return try fitting(
@@ -157,7 +157,7 @@ public enum Access: Sendable {
     }
 
     private var tooLong: AskKeyError {
-        AskKeyError(.invalidInput, "the secret names and program path do not fit in the approval dialog")
+        AskKeyError(.invalidInput, localized: "the secret names and program path do not fit in the approval dialog")
     }
 
     private static func shown(_ text: String) -> String {

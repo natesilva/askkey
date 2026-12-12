@@ -1,3 +1,5 @@
+import Foundation
+
 public struct AskKeyError: Error, Equatable, CustomStringConvertible {
     public enum Status: Int32, Sendable {
         case other = 1
@@ -19,12 +21,18 @@ public struct AskKeyError: Error, Equatable, CustomStringConvertible {
         self.status = status
         self.message = message
     }
+
+    public init(_ status: Status, localized message: String.LocalizationValue) {
+        self.init(status, String(localized: message, bundle: .app))
+    }
 }
 
 extension AskKeyError {
+    static var unknownReason: String { String(localized: "unknown error", bundle: .app) }
+
     static func nameExists(_ name: SecretName) -> AskKeyError {
         AskKeyError(
             .nameExists,
-            "'\(name)' already exists")
+            localized: "'\(name.description)' already exists")
     }
 }

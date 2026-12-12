@@ -17,7 +17,7 @@ public struct DataProtectionKeychain: Keychain {
             let accessGroup = groups.first,
             let teamSeparator = identifier.firstIndex(of: ".")
         else {
-            throw AskKeyError(.other, "this build is not signed with a keychain access group")
+            throw AskKeyError(.other, localized: "this build is not signed with a keychain access group")
         }
         self.accessGroup = accessGroup
         service = String(identifier[identifier.index(after: teamSeparator)...])
@@ -90,7 +90,7 @@ public struct DataProtectionKeychain: Keychain {
             return false
         }
         guard status == errSecSuccess else {
-            throw Self.failure("cannot replace '\(name)'", status)
+            throw Self.failure("cannot replace '\(name.description)'", status)
         }
         return true
     }
@@ -106,7 +106,7 @@ public struct DataProtectionKeychain: Keychain {
             return nil
         }
         guard status == errSecSuccess, let data = result as? Data else {
-            throw Self.failure("cannot read '\(name)'", status)
+            throw Self.failure("cannot read '\(name.description)'", status)
         }
         return data
     }
@@ -114,7 +114,7 @@ public struct DataProtectionKeychain: Keychain {
     public func deleteProtected(_ name: SecretName) throws {
         let status = SecItemDelete(query(service: service, name: name) as CFDictionary)
         guard status == errSecSuccess || status == errSecItemNotFound else {
-            throw Self.failure("cannot delete '\(name)'", status)
+            throw Self.failure("cannot delete '\(name.description)'", status)
         }
     }
 
@@ -138,12 +138,12 @@ public struct DataProtectionKeychain: Keychain {
         }
     }
 
-    static func failure(_ action: String, _ status: OSStatus) -> AskKeyError {
-        let reason = SecCopyErrorMessageString(status, nil) as String? ?? "unknown error"
-        let message = "\(action): \(reason) (\(status))"
+    static func failure(_ action: String.LocalizationValue, _ status: OSStatus) -> AskKeyError {
+        let reason = SecCopyErrorMessageString(status, nil) as String? ?? AskKeyError.unknownReason
+        let message = String(localized: "\(String(localized: action, bundle: .app)): \(reason) (\(status))", bundle: .app)
         guard status == errSecInteractionNotAllowed else {
             return AskKeyError(.other, message)
         }
-        return AskKeyError(.approvalNotPossible, "\(message). Log in to this Mac and unlock the screen")
+        return AskKeyError(.approvalNotPossible, localized: "\(message). Log in to this Mac and unlock the screen")
     }
 }

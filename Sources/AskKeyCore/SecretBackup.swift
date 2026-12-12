@@ -21,7 +21,7 @@ public struct SecretExportPayload: Equatable, Sendable {
 
     public init(records: [Record]) throws {
         guard !records.isEmpty else {
-            throw AskKeyError(.invalidInput, "the file holds no secrets")
+            throw AskKeyError(.invalidInput, localized: "the file holds no secrets")
         }
         self.records = records
     }
@@ -44,12 +44,10 @@ public struct SecretExportPayload: Equatable, Sendable {
         do {
             wire = try decoder.decode(Wire.self, from: data)
         } catch {
-            throw AskKeyError(.invalidInput, "the file does not hold a valid askkey export payload")
+            throw AskKeyError(.invalidInput, localized: "the file does not hold a valid askkey export payload")
         }
         guard wire.version == version else {
-            throw AskKeyError(
-                .invalidInput,
-                "the file uses export format version \(wire.version); this askkey reads version \(version)")
+            throw AskKeyError(.invalidInput, localized: "the file uses export format version \(wire.version); this askkey reads version \(version)")
         }
         var records: [Record] = []
         var seen = Set<String>()
@@ -58,15 +56,15 @@ public struct SecretExportPayload: Equatable, Sendable {
             do {
                 name = try SecretName(secret.name)
             } catch {
-                throw AskKeyError(.invalidInput, "the name '\(secret.name)' in the file is not a valid askkey name")
+                throw AskKeyError(.invalidInput, localized: "the name '\(secret.name)' in the file is not a valid askkey name")
             }
             guard seen.insert(secret.name).inserted else {
-                throw AskKeyError(.invalidInput, "the name '\(secret.name)' appears twice in the file")
+                throw AskKeyError(.invalidInput, localized: "the name '\(secret.name)' appears twice in the file")
             }
             guard let value = secret.value.data(using: .utf8), !value.contains(0),
                   !secret.value.contains(where: { $0.isNewline })
             else {
-                throw AskKeyError(.invalidInput, "the value of '\(name)' in the file is not single-line text")
+                throw AskKeyError(.invalidInput, localized: "the value of '\(name.description)' in the file is not single-line text")
             }
             records.append(Record(name: name, value: value, created: secret.created, modified: secret.modified))
         }
@@ -124,13 +122,13 @@ public enum SecretExport {
     ) throws -> String {
         let secrets = try store.list()
         guard !secrets.isEmpty else {
-            throw AskKeyError(.invalidInput, "there are no secrets to export")
+            throw AskKeyError(.invalidInput, localized: "there are no secrets to export")
         }
         // A name without an extension gets .aea; the written name, kept as typed, is used everywhere.
         let written = URL(filePath: file).pathExtension.isEmpty ? file + ".aea" : file
         let destination = URL(filePath: written)
         guard !FileManager.default.fileExists(atPath: destination.path()) else {
-            throw AskKeyError(.invalidInput, "'\(written)' already exists. Choose another name")
+            throw AskKeyError(.invalidInput, localized: "'\(written)' already exists. Choose another name")
         }
         let access = Access.export(secrets.map(\.name), file: written)
         _ = try access.reason()
@@ -139,7 +137,7 @@ public enum SecretExport {
         var records: [SecretExportPayload.Record] = []
         for item in secrets {
             guard let value = values[item.name] else {
-                throw AskKeyError(.unreadable, "'\(item.name)' can no longer be read")
+                throw AskKeyError(.unreadable, localized: "'\(item.name.description)' can no longer be read")
             }
             records.append(SecretExportPayload.Record(
                 name: item.name, value: value, created: item.created, modified: item.modified))
@@ -148,7 +146,7 @@ public enum SecretExport {
         do {
             try writeArchive(payload, secret, destination)
         } catch is EncryptedArchive.DestinationExists {
-            throw AskKeyError(.invalidInput, "'\(written)' already exists. Choose another name")
+            throw AskKeyError(.invalidInput, localized: "'\(written)' already exists. Choose another name")
         }
         return Self.report(payload, to: written)
     }

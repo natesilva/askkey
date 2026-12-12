@@ -16,11 +16,10 @@ public enum EncryptedArchive {
     /// file with the same padded text, which the README documents.
     static func archivePassword(_ passphrase: Data) throws -> String {
         guard var text = String(data: passphrase, encoding: .utf8) else {
-            throw AskKeyError(.invalidInput, "the passphrase is not valid UTF-8")
+            throw AskKeyError(.invalidInput, localized: "the passphrase is not valid UTF-8")
         }
         guard passphrase.count <= maximumPassphraseBytes else {
-            throw AskKeyError(
-                .invalidInput, "the passphrase is longer than \(maximumPassphraseBytes) bytes")
+            throw AskKeyError(.invalidInput, localized: "the passphrase is longer than \(maximumPassphraseBytes) bytes")
         }
         if passphrase.count < frameworkMinimumBytes {
             text += padding
@@ -34,7 +33,7 @@ public enum EncryptedArchive {
         do {
             try context.setPassword(text)
         } catch {
-            throw AskKeyError(.invalidInput, "the archive does not accept this passphrase")
+            throw AskKeyError(.invalidInput, localized: "the archive does not accept this passphrase")
         }
         return context
     }
@@ -62,7 +61,7 @@ public enum EncryptedArchive {
     }
 
     private static func encrypt(_ payload: Data, with encryption: ArchiveEncryptionContext, to hidden: URL) throws {
-        let failure = AskKeyError(.other, "cannot write the export file")
+        let failure = AskKeyError(.other, localized: "cannot write the export file")
         let descriptor = open(hidden.path(), O_WRONLY | O_CREAT | O_EXCL | O_CLOEXEC, 0o600)
         guard descriptor >= 0 else {
             throw failure
@@ -110,23 +109,23 @@ public enum EncryptedArchive {
             if errno == EEXIST {
                 throw DestinationExists()
             }
-            throw AskKeyError(.other, "cannot write the export file: \(String(cString: strerror(errno)))")
+            throw AskKeyError(.other, localized: "cannot write the export file: \(String(cString: strerror(errno)))")
         }
     }
 
     private static func decrypt(_ file: URL, passphrase: Data) throws -> Data {
-        let opens = AskKeyError(.unreadable, "the file does not open: wrong passphrase or damaged file")
+        let opens = AskKeyError(.unreadable, localized: "the file does not open: wrong passphrase or damaged file")
         let text = try archivePassword(passphrase)
         guard
             let source = ArchiveByteStream.fileStream(
                 path: FilePath(file.path()), mode: .readOnly, options: [], permissions: FilePermissions(rawValue: 0)),
             let encryption = ArchiveEncryptionContext(from: source)
         else {
-            throw AskKeyError(.unreadable, "the file is not an askkey export archive")
+            throw AskKeyError(.unreadable, localized: "the file is not an askkey export archive")
         }
         defer { try? source.close() }
         guard encryption.profile == profile else {
-            throw AskKeyError(.unreadable, "the file is not an askkey export archive")
+            throw AskKeyError(.unreadable, localized: "the file is not an askkey export archive")
         }
         do {
             try encryption.setPassword(text)

@@ -58,7 +58,7 @@ public struct AgentSkill {
 
     static func document(in bundle: Bundle) throws -> Data {
         guard let url = bundle.url(forResource: "SKILL", withExtension: "md", subdirectory: resourceDirectory) else {
-            throw AskKeyError(.other, "the skill document is missing. Run askkey from the askkey app")
+            throw AskKeyError(.other, localized: "the skill document is missing. Run askkey from the askkey app")
         }
         return try Data(contentsOf: url)
     }

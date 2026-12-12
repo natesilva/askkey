@@ -8,8 +8,8 @@ public func makeAccessControl() throws -> SecAccessControl {
         let control = SecAccessControlCreateWithFlags(
             nil, kSecAttrAccessibleWhenUnlockedThisDeviceOnly, [.userPresence], &error)
     else {
-        let reason = error.map { String(describing: $0.takeRetainedValue()) } ?? "unknown error"
-        throw AskKeyError(.approvalNotPossible, "cannot protect the secret: \(reason)")
+        let reason = error.map { String(describing: $0.takeRetainedValue()) } ?? AskKeyError.unknownReason
+        throw AskKeyError(.approvalNotPossible, localized: "cannot protect the secret: \(reason)")
     }
     return control
 }

@@ -314,7 +314,7 @@ final class SecretsModel {
 
     private func validatedValue(_ value: String) -> Data? {
         guard !value.isEmpty else {
-            message = text(of: AskKeyError(.invalidInput, "the value is empty"))
+            message = text(of: AskKeyError(.invalidInput, localized: "the value is empty"))
             return nil
         }
         return Data(value.utf8)
