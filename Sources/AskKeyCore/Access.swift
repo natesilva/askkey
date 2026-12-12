@@ -122,7 +122,7 @@ public enum Access: Sendable {
         while taken < descriptions.count {
             let candidate = keptLength + descriptions[taken].count + (taken == 0 ? 0 : 1)
             let omitted = descriptions.count - taken - 1
-            let withMark = omitted > 0 ? candidate + "\nAnd \(omitted) more.".count : candidate
+            let withMark = omitted > 0 ? candidate + Self.more(omitted).count : candidate
             if withMark > budget {
                 break
             }
@@ -133,7 +133,11 @@ public enum Access: Sendable {
             throw tooLong
         }
         let shown = descriptions.prefix(taken).joined(separator: "\n")
-        return shown + "\nAnd \(descriptions.count - taken) more."
+        return shown + Self.more(descriptions.count - taken)
+    }
+
+    private static func more(_ count: Int) -> String {
+        "\n" + String(localized: "And \(count) more.", bundle: .app)
     }
 
     private func fitting(_ text: String) throws -> String {

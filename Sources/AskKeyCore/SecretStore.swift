@@ -171,10 +171,15 @@ public struct SecretStore: Sendable {
         try keychain.index().sorted { $0.name.description < $1.name.description }
     }
 
+    static func isSingleLineText(_ value: Data) -> Bool {
+        guard let text = String(data: value, encoding: .utf8) else {
+            return false
+        }
+        return !text.contains("\u{0000}") && !text.contains(where: { $0.isNewline })
+    }
+
     private func requireText(_ value: Data) throws {
-        guard let text = String(data: value, encoding: .utf8),
-              !text.contains("\u{0000}"),
-              !text.contains(where: { $0.isNewline }) else {
+        guard Self.isSingleLineText(value) else {
             throw AskKeyError(.invalidInput, localized: "the value must be single-line text")
         }
     }

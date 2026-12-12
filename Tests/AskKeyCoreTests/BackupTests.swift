@@ -307,19 +307,36 @@ final class CountingApprover: Approver, @unchecked Sendable {
 }
 
 @Test func exportNamesTheTypedFileWhenItAppearsDuringTheWrite() throws {
+    let typed = FileManager.default.temporaryDirectory.appending(path: "out").path()
     let keychain = FakeKeychain()
     try dated(keychain, "a", value: "one", created: nil, modified: nil)
 
     #expect {
         try SecretExport.perform(
             store: SecretStore(keychain: keychain, approver: FakeApprover()),
-            file: "backups/out",
+            file: typed,
             passphrase: { Data("12345678".utf8) },
             writeArchive: { _, _, _ in throw EncryptedArchive.DestinationExists() }
         )
     } throws: { error in
-        (error as? AskKeyError)?.message == "'backups/out.aea' already exists. Choose another name"
+        (error as? AskKeyError)?.message == "'\(typed).aea' already exists. Choose another name"
     }
+}
+
+@Test func exportRefusesAMissingFolderBeforeAskingForAPassphrase() throws {
+    let keychain = FakeKeychain()
+    try dated(keychain, "a", value: "one", created: nil, modified: nil)
+    var asked = false
+
+    #expect(throws: AskKeyError.self) {
+        try SecretExport.perform(
+            store: SecretStore(keychain: keychain, approver: FakeApprover()),
+            file: "/nonexistent-askkey-folder/out",
+            passphrase: { asked = true; return Data("12345678".utf8) },
+            writeArchive: { _, _, _ in }
+        )
+    }
+    #expect(!asked)
 }
 
 @Test func exportRefusesTheExtendedNameWhenItsFileExists() throws {

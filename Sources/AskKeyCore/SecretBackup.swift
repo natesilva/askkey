@@ -61,9 +61,8 @@ public struct SecretExportPayload: Equatable, Sendable {
             guard seen.insert(secret.name).inserted else {
                 throw AskKeyError(.invalidInput, localized: "the name '\(secret.name)' appears twice in the file")
             }
-            guard let value = secret.value.data(using: .utf8), !value.contains(0),
-                  !secret.value.contains(where: { $0.isNewline })
-            else {
+            let value = Data(secret.value.utf8)
+            guard SecretStore.isSingleLineText(value) else {
                 throw AskKeyError(.invalidInput, localized: "the value of '\(name.description)' in the file is not single-line text")
             }
             records.append(Record(name: name, value: value, created: secret.created, modified: secret.modified))
@@ -130,6 +129,9 @@ public enum SecretExport {
         guard !FileManager.default.fileExists(atPath: destination.path()) else {
             throw AskKeyError(.invalidInput, localized: "'\(written)' already exists. Choose another name")
         }
+        guard FileManager.default.isWritableFile(atPath: destination.deletingLastPathComponent().path()) else {
+            throw AskKeyError(.invalidInput, localized: "cannot write in the folder of '\(written)'")
+        }
         let access = Access.export(secrets.map(\.name), file: written)
         _ = try access.reason()
         let secret = try passphrase()
@@ -152,19 +154,19 @@ public enum SecretExport {
     }
 
     static func report(_ payload: SecretExportPayload, to file: String) -> String {
-        var lines = ["Exported \(count(payload.records.count)) to \(file)"]
+        var lines = [String(localized: "Exported \(count(payload.records.count)) to \(file)", bundle: .app)]
         for record in payload.records {
-            lines.append("\(record.name)\tcreated \(date(record.created))\tmodified \(date(record.modified))")
+            lines.append("\(record.name)\t" + String(localized: "created \(date(record.created))", bundle: .app) + "\t" + String(localized: "modified \(date(record.modified))", bundle: .app))
         }
         return lines.joined(separator: "\n")
     }
 
     static func date(_ value: Date?) -> String {
-        value?.formatted(date: .abbreviated, time: .shortened) ?? "not recorded"
+        value?.formatted(date: .abbreviated, time: .shortened) ?? String(localized: "not recorded", bundle: .app)
     }
 
     private static func count(_ total: Int) -> String {
-        total == 1 ? "1 secret" : "\(total) secrets"
+        total == 1 ? String(localized: "1 secret", bundle: .app) : String(localized: "\(total) secrets", bundle: .app)
     }
 }
 
@@ -187,15 +189,17 @@ public enum SecretImport {
     static func report(results: [RestoreResult], payload: SecretExportPayload, from file: String) -> String {
         let dates = Dictionary(payload.records.map { ($0.name, $0) }, uniquingKeysWith: { first, _ in first })
         let restored = results.filter { Self.restored($0) }
-        var lines = ["Restored \(restored.count) of \(results.count) secrets from \(file)"]
+        var lines = [String(localized: "Restored \(restored.count) of \(results.count) secrets from \(file)", bundle: .app)]
         for result in results {
             switch result {
             case .restored(let name):
                 let record = dates[name]
                 lines.append(
-                    "\(name)\trestored\tcreated \(SecretExport.date(record?.created))\tmodified \(SecretExport.date(record?.modified))")
+                    "\(name)\t" + String(localized: "restored", bundle: .app)
+                        + "\t" + String(localized: "created \(SecretExport.date(record?.created))", bundle: .app)
+                        + "\t" + String(localized: "modified \(SecretExport.date(record?.modified))", bundle: .app))
             case .skipped(let name, let reason):
-                lines.append("\(name)\tskipped\t\(reason)")
+                lines.append("\(name)\t" + String(localized: "skipped", bundle: .app) + "\t\(reason)")
             }
         }
         return lines.joined(separator: "\n")

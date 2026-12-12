@@ -86,6 +86,9 @@ public enum EncryptedArchive {
                 offset += written
             }
             try stream.close()
+            guard fcntl(descriptor, F_FULLFSYNC) == 0 else {
+                throw failure
+            }
             try file.close()
         } catch {
             try? stream.close()

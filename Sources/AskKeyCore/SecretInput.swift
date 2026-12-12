@@ -3,6 +3,7 @@ import Foundation
 
 public enum SecretInput {
     // A terminal in line mode silently drops input beyond MAX_CANON.
+    static var again: String { String(localized: "Type it again: ", bundle: .app) }
     static let terminalLimit = Int(MAX_CANON) - 1
 
     public static func read(for name: SecretName) throws -> Data {
@@ -24,8 +25,8 @@ public enum SecretInput {
         guard isTerminal() else {
             throw askkeyTerminal()
         }
-        let first = try checked(try read("New export passphrase: "))
-        guard try read("Type it again: ") == first else {
+        let first = try checked(try read(String(localized: "New export passphrase: ", bundle: .app)))
+        guard try read(Self.again) == first else {
             throw AskKeyError(.invalidInput, localized: "the passphrases do not match. Nothing was written")
         }
         return first
@@ -42,7 +43,7 @@ public enum SecretInput {
         guard isTerminal() else {
             throw askkeyTerminal()
         }
-        return try utf8(try read("Passphrase for the export file: "))
+        return try utf8(try read(String(localized: "Passphrase for the export file: ", bundle: .app)))
     }
 
     private static func askkeyTerminal() -> AskKeyError {
@@ -71,8 +72,8 @@ public enum SecretInput {
     }
 
     static func typedTwice(for name: SecretName, ask: (String) throws -> Data) throws -> Data {
-        let first = try value(fromTerminal: ask("Value for \(name): "))
-        guard try ask("Type it again: ") == first else {
+        let first = try nonEmpty(ask(String(localized: "Value for \(name.description): ", bundle: .app)))
+        guard try ask(Self.again) == first else {
             throw AskKeyError(.invalidInput, localized: "the values do not match. Nothing was stored")
         }
         return first
@@ -80,13 +81,6 @@ public enum SecretInput {
 
     static func value(fromPipe data: Data) throws -> Data {
         try nonEmpty(data.last == UInt8(ascii: "\n") ? data.dropLast() : data)
-    }
-
-    static func value(fromTerminal data: Data) throws -> Data {
-        guard data.count < terminalLimit else {
-            throw AskKeyError(.invalidInput, localized: "the value is too long to type. Give it on standard input")
-        }
-        return try nonEmpty(data)
     }
 
     private static func nonEmpty(_ data: Data) throws -> Data {
@@ -109,7 +103,7 @@ public enum SecretInput {
     /// secret into a different one; anything at or past the limit is refused instead.
     static func typedLimit(_ data: Data) throws -> Data {
         guard data.count < Self.terminalLimit else {
-            throw AskKeyError(.invalidInput, localized: "the input is too long to type; give it on standard input")
+            throw AskKeyError(.invalidInput, localized: "the input is too long to type")
         }
         return data
     }

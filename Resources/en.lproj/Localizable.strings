@@ -132,7 +132,23 @@
 "the passphrase is empty" = "the passphrase is empty";
 "the passphrase must be at least 8 characters" = "the passphrase must be at least 8 characters";
 "the values do not match. Nothing was stored" = "the values do not match. Nothing was stored";
-"the value is too long to type. Give it on standard input" = "the value is too long to type. Give it on standard input";
 "the value is empty" = "the value is empty";
 "cannot read from the terminal" = "cannot read from the terminal";
-"the input is too long to type; give it on standard input" = "the input is too long to type; give it on standard input";
+"the input is too long to type" = "the input is too long to type";
+"cannot write in the folder of '%@'" = "cannot write in the folder of '%@'";
+
+/* Prompts and reports */
+"Value for %@: " = "Value for %@: ";
+"Type it again: " = "Type it again: ";
+"New export passphrase: " = "New export passphrase: ";
+"Passphrase for the export file: " = "Passphrase for the export file: ";
+"And %lld more." = "And %lld more.";
+"Exported %@ to %@" = "Exported %@ to %@";
+"Restored %lld of %lld secrets from %@" = "Restored %lld of %lld secrets from %@";
+"created %@" = "created %@";
+"modified %@" = "modified %@";
+"not recorded" = "not recorded";
+"restored" = "restored";
+"skipped" = "skipped";
+"1 secret" = "1 secret";
+"%lld secrets" = "%lld secrets";
