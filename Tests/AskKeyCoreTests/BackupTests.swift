@@ -121,144 +121,6 @@ func payloadWithUnknownOrMalformedContentIsInvalid(_ json: String) throws {
     } == .invalidInput)
 }
 
-// MARK: disk image writer
-
-@Test func writerRefusesAnExistingDestinationWithoutLeavingAnything() throws {
-    let directory = try tempDirectory()
-    defer { try? FileManager.default.removeItem(at: directory) }
-    let destination = directory.appending(path: "out.dmg")
-    try Data().write(to: destination)
-
-    #expect(status {
-        try EncryptedImage.write(payload: Data(), passphrase: Data(), destination: destination) { _, _, _ in
-            URL(filePath: "/never-created")
-        }
-    } == .invalidInput)
-    #expect(entries(directory) == ["out.dmg"])
-}
-
-@Test func writerSealsTheImageOwnerOnlyAndRemovesTheStagingFolder() throws {
-    let directory = try tempDirectory()
-    defer { try? FileManager.default.removeItem(at: directory) }
-    let destination = directory.appending(path: "out.dmg")
-    let bytes = try payload().encoded()
-    var seen: [(directoryMode: Int, payload: Data, payloadMode: Int)] = []
-
-    try EncryptedImage.write(payload: bytes, passphrase: Data("passphrase".utf8), destination: destination) {
-        staging, image, _ in
-        seen.append((
-            try permissions(staging),
-            try Data(contentsOf: staging.appending(path: EncryptedImage.payloadName)),
-            try permissions(staging.appending(path: EncryptedImage.payloadName))
-        ))
-        try Data("sealed".utf8).write(to: image)
-        return image
-    }
-
-    #expect(seen.count == 1)
-    #expect(seen[0].directoryMode == 0o700)
-    #expect(seen[0].payload == bytes)
-    #expect(seen[0].payloadMode == 0o600)
-    #expect(try Data(contentsOf: destination) == Data("sealed".utf8))
-    #expect(try permissions(destination) == 0o600)
-    #expect(entries(directory) == ["out.dmg"])
-}
-
-@Test func writerRemovesEverythingWhenTheImageStepFails() throws {
-    let directory = try tempDirectory()
-    defer { try? FileManager.default.removeItem(at: directory) }
-    let destination = directory.appending(path: "out.dmg")
-
-    struct Boom: Error {}
-
-    #expect(status {
-        try EncryptedImage.write(payload: Data(), passphrase: Data(), destination: destination) { _, _, _ in
-            throw Boom()
-        }
-    } == .other)
-    #expect(entries(directory) == [])
-}
-
-@Test func writerRemovesEverythingWhenTheImageIsMissing() throws {
-    let directory = try tempDirectory()
-    defer { try? FileManager.default.removeItem(at: directory) }
-    let destination = directory.appending(path: "out.dmg")
-
-    #expect(status {
-        try EncryptedImage.write(payload: Data(), passphrase: Data(), destination: destination) { _, image, _ in
-            image
-        }
-    } == .other)
-    #expect(entries(directory) == [])
-}
-
-@Test func writerSweepsStaleStagingMarkersBeforeItWrites() throws {
-    let directory = try tempDirectory()
-    defer { try? FileManager.default.removeItem(at: directory) }
-    let destination = directory.appending(path: "out.dmg")
-    try FileManager.default.createDirectory(
-        at: directory.appending(path: ".askkey-export-stale-1", directoryHint: .isDirectory), withIntermediateDirectories: true)
-    try Data().write(to: directory.appending(path: ".askkey-export-stale-2.dmg"))
-    struct Boom: Error {}
-
-    #expect(status {
-        try EncryptedImage.write(payload: Data(), passphrase: Data(), destination: destination) { _, _, _ in
-            throw Boom()
-        }
-    } == .other)
-    #expect(entries(directory) == [])
-}
-
-@Test func writerClearsInheritedPermissionEntries() throws {
-    let directory = try tempDirectory()
-    defer { try? FileManager.default.removeItem(at: directory) }
-    let destination = directory.appending(path: "out.dmg")
-    try run(
-        "/bin/chmod",
-        ["+a", "group:everyone allow read,file_inherit,directory_inherit", directory.path()])
-    try Data("x".utf8).write(to: directory.appending(path: "pre.txt"))
-    #expect(aclLines(directory.appending(path: "pre.txt")).contains("everyone"))
-    var stagingACL = ""
-    try EncryptedImage.write(payload: Data("x".utf8), passphrase: Data("passphrase".utf8), destination: destination) { staging, image, _ in
-        stagingACL = aclLines(staging)
-        try Data("sealed".utf8).write(to: image)
-        return image
-    }
-
-    #expect(stagingACL.isEmpty)
-    #expect(aclLines(destination).isEmpty)
-    #expect(try permissions(destination) == 0o600)
-}
-
-private func run(_ executable: String, _ arguments: [String]) throws {
-    let process = Process()
-    process.executableURL = URL(filePath: executable)
-    process.arguments = arguments
-    process.standardOutput = Pipe()
-    process.standardError = Pipe()
-    try process.run()
-    process.waitUntilExit()
-    try #require(process.terminationStatus == 0)
-}
-
-private func aclLines(_ file: URL) -> String {
-    let process = Process()
-    process.executableURL = URL(filePath: "/bin/ls")
-    process.arguments = ["-le", file.path()]
-    let output = Pipe()
-    process.standardOutput = output
-    process.standardError = Pipe()
-    try? process.run()
-    let text = String(decoding: output.fileHandleForReading.readDataToEndOfFile(), as: UTF8.self)
-    process.waitUntilExit()
-    return String(
-        text.split(separator: "\n")
-            .filter { line in
-                line.hasPrefix(" ") && line.trimmingCharacters(in: .whitespaces).first?.isNumber == true
-            }
-            .joined(separator: "\n"))
-}
-
 // MARK: passphrase prompts
 
 @Test func exportPromptRejectsAnEmptyOrShortPassphrase() throws {
@@ -294,6 +156,31 @@ private func aclLines(_ file: URL) -> String {
 
     #expect(secret == Data("long enough".utf8))
     #expect(prompts == ["New export passphrase: ", "Type it again: "])
+}
+
+@Test func promptsRefuseAPassphraseThatIsNotUTF8() throws {
+    let invalid = Data([0x70, 0xFF, 0xFE, 0x70, 0x70, 0x70, 0x70, 0x70, 0x70])
+
+    #expect(status {
+        _ = try SecretInput.exportPassphrase(read: { _ in invalid }, isTerminal: { true })
+    } == .invalidInput)
+    #expect(status {
+        _ = try SecretInput.importPassphrase(read: { _ in invalid }, isTerminal: { true })
+    } == .invalidInput)
+}
+
+@Test func promptsRefuseAPassphraseOver256Bytes() throws {
+    let long = Data(repeating: UInt8(ascii: "p"), count: 257)
+    let limit = Data(repeating: UInt8(ascii: "p"), count: 256)
+
+    #expect(status {
+        _ = try SecretInput.exportPassphrase(read: { _ in long }, isTerminal: { true })
+    } == .invalidInput)
+    #expect(status {
+        _ = try SecretInput.importPassphrase(read: { _ in long }, isTerminal: { true })
+    } == .invalidInput)
+    #expect(try SecretInput.exportPassphrase(read: { _ in limit }, isTerminal: { true }) == limit)
+    #expect(try SecretInput.importPassphrase(read: { _ in limit }, isTerminal: { true }) == limit)
 }
 
 @Test func promptsRefuseANonTerminal() throws {
@@ -341,9 +228,9 @@ private func exported(
     var written: (payload: SecretExportPayload, destination: URL)?
     let report = try SecretExport.perform(
         store: SecretStore(keychain: keychain, approver: approver),
-        file: "secrets.dmg",
+        file: "secrets.aea",
         passphrase: { Data("long enough".utf8) },
-        writeImage: { payload, _, destination in written = (payload, destination); return nil }
+        writeArchive: { payload, _, destination in written = (payload, destination) }
     )
     return (report, written?.payload, written?.destination, keychain)
 }
@@ -353,7 +240,7 @@ private func exported(
 
     #expect(result.payload?.records.map(\.name.description) == ["a", "b"])
     #expect(result.payload?.records.map { String(decoding: $0.value, as: UTF8.self) } == ["value of a", "value of b"])
-    #expect(result.report.contains("Exported 2 secrets to secrets.dmg"))
+    #expect(result.report.contains("Exported 2 secrets to secrets.aea"))
     #expect(result.report.contains("a\tcreated"))
     #expect(result.report.contains("b\tcreated"))
 }
@@ -364,14 +251,14 @@ private func exported(
 
     #expect(approver.requests.count == 1)
     #expect(approver.requests[0].contains("export all 2 secrets to a file:"))
-    #expect(approver.requests[0].contains("The file secrets.dmg will hold their values under your passphrase"))
+    #expect(approver.requests[0].contains("The file secrets.aea will hold their values under your passphrase"))
     #expect(!approver.requests[0].contains("a\nb"))
 }
 
 @Test func exportRefusesAnExistingFileBeforeAnyPromptOrApproval() throws {
     let directory = try tempDirectory()
     defer { try? FileManager.default.removeItem(at: directory) }
-    let destination = directory.appending(path: "out.dmg")
+    let destination = directory.appending(path: "out.aea")
     try Data().write(to: destination)
     let keychain = FakeKeychain()
     try dated(keychain, "a", value: "one", created: nil, modified: nil)
@@ -400,7 +287,7 @@ final class CountingApprover: Approver, @unchecked Sendable {
     }
 }
 
-@Test func exportAddsTheDmgExtensionWhenTheNameHasNone() throws {
+@Test func exportAddsTheAeaExtensionWhenTheNameHasNone() throws {
     let directory = try tempDirectory()
     defer { try? FileManager.default.removeItem(at: directory) }
     let keychain = FakeKeychain()
@@ -411,18 +298,34 @@ final class CountingApprover: Approver, @unchecked Sendable {
         store: SecretStore(keychain: keychain, approver: FakeApprover()),
         file: directory.appending(path: "secrets").path(),
         passphrase: { Data("12345678".utf8) },
-        writeImage: { _, _, destination in written = destination; return nil }
+        writeArchive: { _, _, destination in written = destination }
     )
 
-    #expect(written == directory.appending(path: "secrets.dmg"))
+    #expect(written == directory.appending(path: "secrets.aea"))
     #expect(report.contains("Exported 1 secret to "))
-    #expect(report.contains("secrets.dmg"))
+    #expect(report.contains("secrets.aea"))
+}
+
+@Test func exportNamesTheTypedFileWhenItAppearsDuringTheWrite() throws {
+    let keychain = FakeKeychain()
+    try dated(keychain, "a", value: "one", created: nil, modified: nil)
+
+    #expect {
+        try SecretExport.perform(
+            store: SecretStore(keychain: keychain, approver: FakeApprover()),
+            file: "backups/out",
+            passphrase: { Data("12345678".utf8) },
+            writeArchive: { _, _, _ in throw EncryptedArchive.DestinationExists() }
+        )
+    } throws: { error in
+        (error as? AskKeyError)?.message == "'backups/out.aea' already exists. Choose another name"
+    }
 }
 
 @Test func exportRefusesTheExtendedNameWhenItsFileExists() throws {
     let directory = try tempDirectory()
     defer { try? FileManager.default.removeItem(at: directory) }
-    let destination = directory.appending(path: "out.dmg")
+    let destination = directory.appending(path: "out.aea")
     try Data().write(to: destination)
     let keychain = FakeKeychain()
     try dated(keychain, "a", value: "one", created: nil, modified: nil)
@@ -436,7 +339,7 @@ final class CountingApprover: Approver, @unchecked Sendable {
         )
     } == .invalidInput)
     #expect(approvals == 0)
-    #expect(entries(directory) == ["out.dmg"])
+    #expect(entries(directory) == ["out.aea"])
 }
 
 @Test func exportRefusesAnEmptyStoreBeforeAnyPromptOrApproval() throws {
@@ -446,7 +349,7 @@ final class CountingApprover: Approver, @unchecked Sendable {
     #expect(status {
         try SecretExport.perform(
             store: SecretStore(keychain: keychain, approver: CountingApprover { approvals += 1 }),
-            file: "secrets.dmg",
+            file: "secrets.aea",
             passphrase: { Data("12345678".utf8) }
         )
     } == .invalidInput)
@@ -465,7 +368,7 @@ final class CountingApprover: Approver, @unchecked Sendable {
     let result = try exported(long)
 
     #expect(result.payload?.records.count == 8)
-    #expect(result.report.contains("Exported 8 secrets to secrets.dmg"))
+    #expect(result.report.contains("Exported 8 secrets to secrets.aea"))
 }
 
 // MARK: import flow
@@ -478,11 +381,11 @@ private func imported(
 ) throws -> (report: String, keychain: FakeKeychain) {
     let report = try SecretImport.perform(
         store: SecretStore(keychain: keychain, approver: approver),
-        file: "secrets.dmg",
+        file: "secrets.aea",
         passphrase: { Data("long enough".utf8) },
         readPayload: { _, _ in
             if let readPayload {
-                return try readPayload("secrets.dmg", Data())
+                return try readPayload("secrets.aea", Data())
             }
             return try SecretExportPayload(records: records)
         }
@@ -504,7 +407,7 @@ private func record(_ raw: String, _ value: String) throws -> SecretExportPayloa
     #expect(approver.requests.count == 1)
     #expect(approver.requests[0].contains("restore 2 secrets from a file:"))
     #expect(approver.requests[0].contains("every name is new on this Mac"))
-    #expect(result.report.contains("Restored 2 of 2 secrets from secrets.dmg"))
+    #expect(result.report.contains("Restored 2 of 2 secrets from secrets.aea"))
     #expect(result.report.contains("alpha\trestored"))
 }
 
@@ -519,7 +422,7 @@ private func record(_ raw: String, _ value: String) throws -> SecretExportPayloa
     #expect(result.keychain.values == [alpha: Data("new".utf8)])
     #expect(approver.requests.count == 1)
     #expect(approver.requests[0].contains("restore this secret from a file:"))
-    #expect(approver.requests[0].contains("The file secrets.dmg holds its replacement; the old value is lost"))
+    #expect(approver.requests[0].contains("The file secrets.aea holds its replacement; the old value is lost"))
 }
 
 @Test func importTrimsABigReplaceListWithACount() throws {
@@ -565,7 +468,7 @@ private func record(_ raw: String, _ value: String) throws -> SecretExportPayloa
     let result = try imported([try record("alpha", "new"), try record("beta", "two")], keychain: keychain)
 
     #expect(result.keychain.values == [alpha: Data("old".utf8), beta: Data("two".utf8)])
-    #expect(result.report.contains("Restored 1 of 2 secrets from secrets.dmg"))
+    #expect(result.report.contains("Restored 1 of 2 secrets from secrets.aea"))
     #expect(result.report.contains("alpha\tskipped\tfailed"))
     #expect(result.report.contains("beta\trestored"))
 }
@@ -590,7 +493,7 @@ private func record(_ raw: String, _ value: String) throws -> SecretExportPayloa
 
     #expect(status {
         try imported([], keychain: keychain) { _, _ in
-            throw AskKeyError(.unreadable, "the image does not mount")
+            throw AskKeyError(.unreadable, "the file does not open")
         }.report
     } == .unreadable)
 
@@ -599,200 +502,4 @@ private func record(_ raw: String, _ value: String) throws -> SecretExportPayloa
             throw AskKeyError(.invalidInput, "the file does not hold a valid askkey export payload")
         }.report
     } == .invalidInput)
-}
-
-@Test func hdiutilWarningsDoNotHideTheFailureDetail() throws {
-    let error = Data("""
-hdiutil: WARNING: 'hdiutil attach -readonly ...' is deprecated.
-Please use 'diskutil image attach --readOnly ...' instead.
-hdiutil: attach failed - Resource temporarily unavailable
-""".utf8)
-
-    let detail = EncryptedImage.detail(error, Data())
-    #expect(detail.contains("Resource temporarily unavailable"))
-    #expect(!detail.contains("hdiutil: WARNING:"))
-    #expect(!detail.contains("Please use"))
-}
-
-// MARK: real disk images
-// These run hdiutil against the real DiskImages system, so they run one at a time.
-
-@Suite(.serialized)
-private struct RealImageTests {
-    @Test func realImageRoundTripSealsAndOpensWithTheSamePassphrase() throws {
-        let directory = try tempDirectory()
-        defer { try? FileManager.default.removeItem(at: directory) }
-        let destination = directory.appending(path: "secrets.dmg")
-        let original = try payload()
-
-        try EncryptedImage.write(payload: try original.encoded(), passphrase: Data("correct horse".utf8), destination: destination)
-
-        #expect(!FileManager.default.fileExists(atPath: "/Volumes/askkey-export"))
-        let opened = try EncryptedImage.withPayload(destination, passphrase: Data("correct horse".utf8)) { $0 }
-        #expect(opened == original)
-        #expect(!FileManager.default.fileExists(atPath: "/Volumes/askkey-export"))
-    }
-
-    @Test func wrongPassphraseDoesNotMountTheImage() throws {
-        let directory = try tempDirectory()
-        defer { try? FileManager.default.removeItem(at: directory) }
-        let destination = directory.appending(path: "secrets.dmg")
-        try EncryptedImage.write(payload: try payload().encoded(), passphrase: Data("correct horse".utf8), destination: destination)
-
-        #expect(status {
-            try EncryptedImage.withPayload(destination, passphrase: Data("wrong horse".utf8)) { _ in }
-        } == .unreadable)
-    }
-
-    @Test func aPlainFileDoesNotMount() throws {
-        let directory = try tempDirectory()
-        defer { try? FileManager.default.removeItem(at: directory) }
-        let file = directory.appending(path: "junk.bin")
-        try Data("not an image".utf8).write(to: file)
-
-        #expect(status {
-            try EncryptedImage.withPayload(file, passphrase: Data("anything at all".utf8)) { _ in }
-        } == .unreadable)
-    }
-
-    @Test func aForeignImageWithoutThePayloadIsInvalid() throws {
-        let directory = try tempDirectory()
-        defer { try? FileManager.default.removeItem(at: directory) }
-        let image = try foreignImage(at: directory, passphrase: "foreignpass1")
-
-        #expect(status {
-            try EncryptedImage.withPayload(image, passphrase: Data("foreignpass1".utf8)) { _ in }
-        } == .invalidInput)
-    }
-
-    @Test func theExportedImageMountsOwnerOnly() throws {
-        let directory = try tempDirectory()
-        defer { try? FileManager.default.removeItem(at: directory) }
-        let destination = directory.appending(path: "secrets.dmg")
-
-        try EncryptedImage.write(payload: try payload().encoded(), passphrase: Data("correct horse".utf8), destination: destination)
-
-        #expect(try permissions(destination) == 0o600)
-    }
-
-    @Test func theStoredPassphraseIsTheExactBytes() throws {
-        let directory = try tempDirectory()
-        defer { try? FileManager.default.removeItem(at: directory) }
-        let destination = directory.appending(path: "secrets.dmg")
-        try EncryptedImage.write(payload: try payload().encoded(), passphrase: Data("correct horse".utf8), destination: destination)
-
-        #expect(status {
-            try EncryptedImage.withPayload(destination, passphrase: Data("correct horse\n".utf8)) { _ in }
-        } == .unreadable)
-    }
-
-    @Test func aPlainImageIsNotAnAskkeyExport() throws {
-        let directory = try tempDirectory()
-        defer { try? FileManager.default.removeItem(at: directory) }
-        let contents = try contentFolder(in: directory, withPayload: true, linked: false)
-        let image = try diskImage(at: directory, contents: contents, passphrase: nil, encrypted: false)
-
-        #expect(status {
-            try EncryptedImage.withPayload(image, passphrase: Data("anything at all".utf8)) { _ in }
-        } == .invalidInput)
-    }
-
-    @Test func aSymlinkPayloadIsNotFollowed() throws {
-        let directory = try tempDirectory()
-        defer { try? FileManager.default.removeItem(at: directory) }
-        let contents = try contentFolder(in: directory, withPayload: false, linked: true)
-        let image = try diskImage(at: directory, contents: contents, passphrase: "foreignpass2", encrypted: true)
-
-        #expect(status {
-            try EncryptedImage.withPayload(image, passphrase: Data("foreignpass2".utf8)) { _ in }
-        } == .invalidInput)
-    }
-
-    @Test func anAlreadyAttachedImageIsRefusedAndLeftAttached() throws {
-        let directory = try tempDirectory()
-        defer { try? FileManager.default.removeItem(at: directory) }
-        let destination = directory.appending(path: "secrets.dmg")
-        try EncryptedImage.write(payload: try payload().encoded(), passphrase: Data("correct horse".utf8), destination: destination)
-        let device = try attachDeviceOnly(at: destination, passphrase: "correct horse")
-        defer { detach(device) }
-
-        #expect(status {
-            try EncryptedImage.withPayload(destination, passphrase: Data("correct horse".utf8)) { _ in }
-        } == .invalidInput)
-    }
-
-    private func foreignImage(at directory: URL, passphrase: String) throws -> URL {
-        let contents = try contentFolder(in: directory, withPayload: false, linked: false)
-        return try diskImage(at: directory, contents: contents, passphrase: passphrase, encrypted: true)
-    }
-
-    private func contentFolder(in directory: URL, withPayload: Bool, linked: Bool) throws -> URL {
-        let contents = directory.appending(path: "volume", directoryHint: .isDirectory)
-        try FileManager.default.createDirectory(at: contents, withIntermediateDirectories: true)
-        if linked {
-            try FileManager.default.createSymbolicLink(
-                at: contents.appending(path: EncryptedImage.payloadName), withDestinationURL: URL(filePath: "/etc/hosts"))
-        } else if withPayload {
-            let encoded = String(decoding: try payload().encoded(), as: UTF8.self)
-            try encoded.write(to: contents.appending(path: EncryptedImage.payloadName), atomically: true, encoding: .utf8)
-        } else {
-            try Data("notes".utf8).write(to: contents.appending(path: "notes.txt"))
-        }
-        return contents
-    }
-
-    private func diskImage(at directory: URL, contents: URL, passphrase: String?, encrypted: Bool) throws -> URL {
-        let image = directory.appending(path: "made-\(UUID().uuidString).dmg")
-        let process = Process()
-        process.executableURL = URL(filePath: "/usr/bin/hdiutil")
-        var arguments = ["create", "-volname", "askkey-tests", "-srcfolder", contents.path(), "-fs", "APFS"]
-        if encrypted {
-            arguments += ["-encryption", "AES-256", "-stdinpass"]
-        }
-        arguments += ["-quiet", image.path()]
-        process.arguments = arguments
-        let input = Pipe()
-        process.standardInput = input
-        process.standardOutput = Pipe()
-        process.standardError = Pipe()
-        try process.run()
-        if let passphrase {
-            try input.fileHandleForWriting.write(contentsOf: Data(passphrase.utf8))
-        }
-        try? input.fileHandleForWriting.close()
-        process.waitUntilExit()
-        try #require(process.terminationStatus == 0)
-        return image
-    }
-
-    private func attachDeviceOnly(at image: URL, passphrase: String) throws -> String {
-        let process = Process()
-        process.executableURL = URL(filePath: "/usr/bin/hdiutil")
-        process.arguments = ["attach", "-stdinpass", "-nomount", image.path()]
-        let input = Pipe()
-        let output = Pipe()
-        process.standardInput = input
-        process.standardOutput = output
-        process.standardError = Pipe()
-        try process.run()
-        try input.fileHandleForWriting.write(contentsOf: Data(passphrase.utf8))
-        try? input.fileHandleForWriting.close()
-        let text = String(decoding: output.fileHandleForReading.readDataToEndOfFile(), as: UTF8.self)
-        process.waitUntilExit()
-        try #require(process.terminationStatus == 0)
-        guard let range = text.range(of: "/dev/disk[0-9]+", options: .regularExpression) else {
-            throw AskKeyError(.other, "the test could not attach \(image.path())")
-        }
-        return String(text[range])
-    }
-
-    private func detach(_ device: String) {
-        let process = Process()
-        process.executableURL = URL(filePath: "/usr/bin/hdiutil")
-        process.arguments = ["detach", device]
-        process.standardOutput = Pipe()
-        process.standardError = Pipe()
-        try? process.run()
-        process.waitUntilExit()
-    }
 }

@@ -14,12 +14,12 @@ private let resources = URL(filePath: #filePath).appending(path: "../../../Resou
         .run([name], program: "/bin/ls", arguments: []),
         .run([name], program: "/bin/ls", arguments: long),
         .run([name, try SecretName("b")], program: "/bin/ls", arguments: ["-l"]),
-        .export([name], file: "secrets.dmg"),
-        .export([name, try SecretName("b")], file: "secrets.dmg"),
-        .restore([name], replaces: [name], file: "secrets.dmg"),
-        .restore([name], replaces: [], file: "secrets.dmg"),
-        .restore([name, try SecretName("b")], replaces: [name], file: "secrets.dmg"),
-        .restore([name, try SecretName("b")], replaces: [], file: "secrets.dmg"),
+        .export([name], file: "secrets.aea"),
+        .export([name, try SecretName("b")], file: "secrets.aea"),
+        .restore([name], replaces: [name], file: "secrets.aea"),
+        .restore([name], replaces: [], file: "secrets.aea"),
+        .restore([name, try SecretName("b")], replaces: [name], file: "secrets.aea"),
+        .restore([name, try SecretName("b")], replaces: [], file: "secrets.aea"),
     ]
     for access in accesses {
         #expect(try access.reason(in: bundle) == access.reason())

@@ -5,13 +5,13 @@ import Foundation
 struct Export: ParsableCommand {
     static let configuration = CommandConfiguration(
         commandName: "export",
-        abstract: "Write every secret into one encrypted disk image.",
+        abstract: "Write every secret into one encrypted archive.",
         discussion: """
-            Asks for a passphrase, then writes an AES-256 encrypted disk image in \
-            the standard macOS format. The image opens on any Mac with the \
-            passphrase: double-click it and read askkey-secrets.json inside, with \
-            or without askkey. Use a long, unique passphrase, and keep it with \
-            the file.
+            Asks for a passphrase, then writes an Apple Encrypted Archive (AEA) \
+            that the passphrase protects. A Mac without askkey opens the file \
+            with 'aea decrypt'; the README shows the steps, including the text that \
+            askkey appends to a passphrase under 20 bytes. Use a long, unique \
+            passphrase of 256 bytes at most, and keep it with the file.
 
             Warning: a password reset done outside System Settings empties the \
             data protection keychain, and every app's items in it are lost. After \
@@ -19,7 +19,7 @@ struct Export: ParsableCommand {
             """
     )
 
-    @Argument(help: "Where to write the image. A name without .dmg gets the extension added.")
+    @Argument(help: "Where to write the archive. A name without an extension gets .aea added.")
     var file: String
 
     func run() throws {

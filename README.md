@@ -26,19 +26,18 @@ If you like a shorter command, add `alias ak=askkey` to your shell configuration
 
 ## Backup and restore
 
-`export` writes every secret into one AES-256 encrypted disk image in the standard macOS format:
+`export` writes every secret into one Apple Encrypted Archive (AEA) that your passphrase protects:
 
 ```sh
-askkey export secrets.dmg    # type a passphrase twice at a hidden prompt
-askkey import secrets.dmg    # type the passphrase; restores every secret
+askkey export secrets.aea    # type a passphrase twice at a hidden prompt
+askkey import secrets.aea    # type the passphrase; restores every secret
 ```
 
-The image needs one approval dialog that states the number of secrets before anything is written.
-A name without the `.dmg` extension gets it added. The file is created so that only you can read it,
-appears only when complete, and holds the names, values, and dates as readable JSON
-(`askkey-secrets.json`) inside the image. If the export stops early (for example with Ctrl-C), a
-`.askkey-export-` staging folder can remain next to the file; it is owner-only, and the next
-export removes it.
+The export needs one approval dialog that states the number of secrets before anything is written.
+A name without an extension gets `.aea` added. The file is created so that only you can read it,
+appears only when complete, and holds the names, values, and dates as JSON inside the encrypted
+archive. If the export stops early (for example with Ctrl-C), a hidden `.askkey-export-` file
+can remain next to the destination. It holds only encrypted data, and you can delete it.
 
 Use a long, unique passphrase, and keep it with the file in your password manager. A lost
 passphrase makes the file dead: nothing recovers it. Keep the file out of cloud-synced
@@ -49,8 +48,27 @@ keychain.** For example, a password change with `dscl` is such a reset. At the n
 macOS replaces that keychain with an empty one, every app's items in it are lost, and only
 the export file remains. A password change inside System Settings does not do this.
 
-Because the image is a standard macOS encrypted image, it opens on any Mac without askkey:
-double-click it, enter the passphrase, and read `askkey-secrets.json` inside.
+A Mac without askkey decrypts the file with the `aea` tool that macOS includes. The archive
+format needs a password of at least 20 bytes. If your passphrase has fewer than 20 bytes
+(most ASCII characters are one byte, and accented letters take two or more), askkey appends the
+text `.askkey-backup` to it. In that case, type the passphrase followed by `.askkey-backup`
+as the password: for the passphrase `blue-harbor`, the password is `blue-harbor.askkey-backup`.
+A passphrase of 20 bytes or more is used as typed. askkey accepts up to 256 bytes.
+
+Work in a private folder, because the password file and the decrypted JSON hold your secrets in
+plain text. The commands below create a folder that only you can open, and remove it afterwards:
+
+```sh
+umask 077
+work=$(mktemp -d)
+printf '%s' 'PASSWORD' > "$work/password"
+aea decrypt -i secrets.aea -o "$work/secrets.json" -password "$work/password"
+cat "$work/secrets.json"
+rm -rf "$work"
+```
+
+Replace `PASSWORD` with your passphrase, followed by `.askkey-backup` when it has fewer than
+20 bytes. `secrets.json` holds every name and value as readable text.
 
 | Failure | Time Machine full-disk restore | Export file |
 |---|---|---|
