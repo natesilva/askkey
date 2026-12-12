@@ -118,16 +118,16 @@ public enum SecretExport {
         store: SecretStore,
         file: String,
         passphrase: () throws -> Data = { try SecretInput.exportPassphrase() },
-        writeImage: (SecretExportPayload, Data, URL) throws -> String? = { payload, secret, destination in
-            try EncryptedImage.write(payload: try payload.encoded(), passphrase: secret, destination: destination)
+        writeArchive: (SecretExportPayload, Data, URL) throws -> Void = { payload, secret, destination in
+            try EncryptedArchive.write(payload: try payload.encoded(), passphrase: secret, destination: destination)
         }
     ) throws -> String {
         let secrets = try store.list()
         guard !secrets.isEmpty else {
             throw AskKeyError(.invalidInput, "there are no secrets to export")
         }
-        // A name without an extension gets .dmg; the written name, kept as typed, is used everywhere.
-        let written = URL(filePath: file).pathExtension.isEmpty ? file + ".dmg" : file
+        // A name without an extension gets .aea; the written name, kept as typed, is used everywhere.
+        let written = URL(filePath: file).pathExtension.isEmpty ? file + ".aea" : file
         let destination = URL(filePath: written)
         guard !FileManager.default.fileExists(atPath: destination.path()) else {
             throw AskKeyError(.invalidInput, "'\(written)' already exists. Choose another name")
@@ -145,12 +145,12 @@ public enum SecretExport {
                 name: item.name, value: value, created: item.created, modified: item.modified))
         }
         let payload = try SecretExportPayload(records: records)
-        let warning = try writeImage(payload, secret, destination)
-        let report = Self.report(payload, to: written)
-        guard let warning else {
-            return report
+        do {
+            try writeArchive(payload, secret, destination)
+        } catch is EncryptedArchive.DestinationExists {
+            throw AskKeyError(.invalidInput, "'\(written)' already exists. Choose another name")
         }
-        return "\(report)\n\(warning)"
+        return Self.report(payload, to: written)
     }
 
     static func report(_ payload: SecretExportPayload, to file: String) -> String {
@@ -176,7 +176,7 @@ public enum SecretImport {
         file: String,
         passphrase: () throws -> Data = { try SecretInput.importPassphrase() },
         readPayload: (String, Data) throws -> SecretExportPayload = {
-            try EncryptedImage.withPayload(URL(filePath: $0), passphrase: $1) { $0 }
+            try EncryptedArchive.withPayload(URL(filePath: $0), passphrase: $1) { $0 }
         }
     ) throws -> String {
         let secret = try passphrase()

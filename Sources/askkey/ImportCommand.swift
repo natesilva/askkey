@@ -5,9 +5,9 @@ import Foundation
 struct Import: ParsableCommand {
     static let configuration = CommandConfiguration(
         commandName: "import",
-        abstract: "Restore secrets from an export image.",
+        abstract: "Restore secrets from an export archive.",
         discussion: """
-            Asks for the passphrase of an image written by 'askkey export', then \
+            Asks for the passphrase of an archive written by 'askkey export', then \
             stores every secret in it with fresh protection on this Mac. One \
             approval covers the whole restore and names the secrets it will \
             replace; refusing it stores nothing. A failed write skips only \
@@ -20,7 +20,7 @@ struct Import: ParsableCommand {
             """
     )
 
-    @Argument(help: "The image to read, as written by 'askkey export'.")
+    @Argument(help: "The archive to read, as written by 'askkey export'.")
     var file: String
 
     func run() throws {

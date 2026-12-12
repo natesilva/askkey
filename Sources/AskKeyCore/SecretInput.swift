@@ -42,15 +42,27 @@ public enum SecretInput {
         guard isTerminal() else {
             throw askkeyTerminal()
         }
-        return try read("Passphrase for the export file: ")
+        return try utf8(try read("Passphrase for the export file: "))
     }
 
     private static func askkeyTerminal() -> AskKeyError {
         AskKeyError(.approvalNotPossible, "the passphrase needs a terminal. Run askkey in an interactive terminal")
     }
 
+    private static func utf8(_ data: Data) throws -> Data {
+        guard String(data: data, encoding: .utf8) != nil else {
+            throw AskKeyError(.invalidInput, "the passphrase is not valid UTF-8")
+        }
+        guard data.count <= EncryptedArchive.maximumPassphraseBytes else {
+            throw AskKeyError(
+                .invalidInput,
+                "the passphrase is longer than \(EncryptedArchive.maximumPassphraseBytes) bytes")
+        }
+        return data
+    }
+
     private static func checked(_ data: Data) throws -> Data {
-        let text = String(decoding: data, as: UTF8.self)
+        let text = String(decoding: try utf8(data), as: UTF8.self)
         guard !text.isEmpty else {
             throw AskKeyError(.invalidInput, "the passphrase is empty")
         }
