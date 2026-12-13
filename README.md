@@ -34,10 +34,10 @@ askkey import secrets.aea    # type the passphrase; restores every secret
 ```
 
 The export needs one approval dialog that states the number of secrets before anything is written.
-A name without an extension gets `.aea` added. The file is created so that only you can read it,
-appears only when complete, and holds the names, values, and dates as JSON inside the encrypted
-archive. If the export stops early (for example with Ctrl-C), a hidden `.askkey-export-` file
-can remain next to the destination. It holds only encrypted data, and you can delete it.
+A name without an extension gets `.aea` added. The file holds the names, values, and dates as JSON
+inside the encrypted archive. If a write fails, askkey removes the incomplete file. If the export
+stops by a signal (for example Ctrl-C), an incomplete file can remain. `import` cannot open it.
+Delete it and export again. The removal on failure is a convenience, not a protection.
 
 Use a long, unique passphrase, and keep it with the file in your password manager. A lost
 passphrase makes the file dead: nothing recovers it. Keep the file out of cloud-synced
@@ -59,12 +59,14 @@ Work in a private folder, because the password file and the decrypted JSON hold 
 plain text. The commands below create a folder that only you can open, and remove it afterwards:
 
 ```sh
+(
 umask 077
 work=$(mktemp -d)
+trap 'rm -rf "$work"' EXIT
 printf '%s' 'PASSWORD' > "$work/password"
 aea decrypt -i secrets.aea -o "$work/secrets.json" -password "$work/password"
 cat "$work/secrets.json"
-rm -rf "$work"
+)
 ```
 
 Replace `PASSWORD` with your passphrase, followed by `.askkey-backup` when it has fewer than
@@ -98,9 +100,9 @@ Open askkey from an Applications folder. The window manages your secrets without
 
 The window hides a shown value after 30 seconds, when you select another secret, when you switch to another app, and when you close the window. A copy of a value that is already shown needs no new dialog.
 
-The sort control is next to the add button. It sorts by Name, Created, or Modified, in ascending or descending order, and the window remembers the choice. A list sorted by a date is grouped under Today, Yesterday, This Week, and Earlier.
+The sidebar lists names in alphabetical order.
 
-The detail pane shows the creation date and the modification date of the selected secret. The modification date is the time of the last value replacement.
+The detail pane shows the creation date and the modification date of the selected secret. The modification date is the time of the last value replacement. An import gives restored secrets new dates on this Mac.
 
 Values are single-line text. The window value fields keep one line, and pasted line breaks are not kept. `askkey set` rejects a value with line breaks, NUL characters, or bytes that are not text.
 
@@ -165,14 +167,16 @@ Messages from askkey start with `askkey:`. After `run` starts a program, the sta
 1. Download `askkey-<version>.zip` from the [releases page](https://github.com/natesilva/askkey/releases), unzip it, and move `askkey.app` to `/Applications`.
 2. Open the app and select **Install Command Line Tool**.
 
-This creates the commands `askkey` and `ak`:
+This creates the commands `askkey` and `ak` in `~/.local/bin`, which askkey creates when it is missing.
+Make sure that `~/.local/bin` is on your `PATH`. For example, add this line to your shell configuration:
 
-- If `~/.local/bin` or `~/bin` is on your `PATH`, the links go there, without a password.
-- Otherwise they go to `/usr/local/bin`, and macOS asks for an administrator password. The password is needed to write to that folder. It does not make askkey more secure.
+```sh
+export PATH="$HOME/.local/bin:$PATH"
+```
 
-To find your `PATH`, the app runs your login shell once, which runs your shell startup files. A name that another program already uses is not changed.
+A name that another program already uses is not changed. The app does not change your shell configuration.
 
-Instead of the links, you can add `/Applications/askkey.app/Contents/MacOS` to your `PATH`.
+Instead of the links, you can add `/Applications/askkey.app/Contents/MacOS` to your `PATH`. The `askkey` link in that folder runs the command line tool. The `askkey-app` program opens the window.
 
 ## Requirements to build from source
 
@@ -218,7 +222,7 @@ mise run test
 mise run install:dev
 ```
 
-`install:dev` copies `askkey-dev.app` to `~/Applications` and links `~/.local/bin/askkey-dev` to the program inside it. `~/.local/bin` must be on your `PATH`.
+`install:dev` copies `askkey-dev.app` to `~/Applications` and links `~/.local/bin/askkey-dev` to the command line tool inside it. `~/.local/bin` must be on your `PATH`.
 
 ```sh
 askkey-dev --help
@@ -231,7 +235,7 @@ mise run install:release
 askkey --help
 ```
 
-`install:release` does not notarize, so use that copy only on your own Mac.
+`install:release` does not notarize, so use that copy only on your own Mac. It also links `~/.local/bin/askkey` to the command line tool. The app window and the command line tool use separate names, so opening one never starts the other.
 
 ## Make a release
 

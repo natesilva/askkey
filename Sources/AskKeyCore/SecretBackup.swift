@@ -19,10 +19,7 @@ public struct SecretExportPayload: Equatable, Sendable {
 
     public let records: [Record]
 
-    public init(records: [Record]) throws {
-        guard !records.isEmpty else {
-            throw AskKeyError(.invalidInput, localized: "the file holds no secrets")
-        }
+    public init(records: [Record]) {
         self.records = records
     }
 
@@ -67,7 +64,10 @@ public struct SecretExportPayload: Equatable, Sendable {
             }
             records.append(Record(name: name, value: value, created: secret.created, modified: secret.modified))
         }
-        return try SecretExportPayload(records: records)
+        guard !records.isEmpty else {
+            throw AskKeyError(.invalidInput, localized: "the file holds no secrets")
+        }
+        return SecretExportPayload(records: records)
     }
 
     private static let encoder: JSONEncoder = {
@@ -87,7 +87,7 @@ public struct SecretExportPayload: Equatable, Sendable {
         decoder.dateDecodingStrategy = .custom { decoder in
             let container = try decoder.singleValueContainer()
             let raw = try container.decode(String.self)
-            let pattern = /\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d+(Z|[+-]\d{2}:\d{2})/
+            let pattern = /\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?(Z|[+-]\d{2}:\d{2})/
             guard raw.wholeMatch(of: pattern) != nil, let date = try? format.parse(raw) else {
                 throw DecodingError.dataCorruptedError(
                     in: container, debugDescription: "the date '\(raw)' is not valid ISO 8601")
@@ -115,8 +115,8 @@ public enum SecretExport {
         store: SecretStore,
         file: String,
         passphrase: () throws -> Data = { try SecretInput.exportPassphrase() },
-        writeArchive: (SecretExportPayload, Data, URL) throws -> Void = { payload, secret, destination in
-            try EncryptedArchive.write(payload: try payload.encoded(), passphrase: secret, destination: destination)
+        writeArchive: (Data, Data, URL) throws -> Void = { payload, secret, destination in
+            try EncryptedArchive.write(payload: payload, passphrase: secret, destination: destination)
         }
     ) throws -> String {
         let secrets = try store.list()
@@ -126,11 +126,8 @@ public enum SecretExport {
         // A name without an extension gets .aea; the written name, kept as typed, is used everywhere.
         let written = URL(filePath: file).pathExtension.isEmpty ? file + ".aea" : file
         let destination = URL(filePath: written)
-        guard !FileManager.default.fileExists(atPath: destination.path()) else {
+        guard !FileManager.default.fileExists(atPath: destination.path(percentEncoded: false)) else {
             throw AskKeyError(.invalidInput, localized: "'\(written)' already exists. Choose another name")
-        }
-        guard FileManager.default.isWritableFile(atPath: destination.deletingLastPathComponent().path()) else {
-            throw AskKeyError(.invalidInput, localized: "cannot write in the folder of '\(written)'")
         }
         let access = Access.export(secrets.map(\.name), file: written)
         _ = try access.reason()
@@ -144,9 +141,10 @@ public enum SecretExport {
             records.append(SecretExportPayload.Record(
                 name: item.name, value: value, created: item.created, modified: item.modified))
         }
-        let payload = try SecretExportPayload(records: records)
+        let payload = SecretExportPayload(records: records)
+        let encoded = try payload.encoded()
         do {
-            try writeArchive(payload, secret, destination)
+            try writeArchive(encoded, secret, destination)
         } catch is EncryptedArchive.DestinationExists {
             throw AskKeyError(.invalidInput, localized: "'\(written)' already exists. Choose another name")
         }
@@ -154,15 +152,7 @@ public enum SecretExport {
     }
 
     static func report(_ payload: SecretExportPayload, to file: String) -> String {
-        var lines = [String(localized: "Exported \(count(payload.records.count)) to \(file)", bundle: .app)]
-        for record in payload.records {
-            lines.append("\(record.name)\t" + String(localized: "created \(date(record.created))", bundle: .app) + "\t" + String(localized: "modified \(date(record.modified))", bundle: .app))
-        }
-        return lines.joined(separator: "\n")
-    }
-
-    static func date(_ value: Date?) -> String {
-        value?.formatted(date: .abbreviated, time: .shortened) ?? String(localized: "not recorded", bundle: .app)
+        String(localized: "Exported \(count(payload.records.count)) to \(file)", bundle: .app)
     }
 
     private static func count(_ total: Int) -> String {
@@ -183,24 +173,17 @@ public enum SecretImport {
         let payload = try readPayload(file, secret)
         let results = try store.restore(
             payload.records.map { RestoreRecord(name: $0.name, value: $0.value) }, file: file)
-        return report(results: results, payload: payload, from: file)
+        return report(results: results, from: file)
     }
 
-    static func report(results: [RestoreResult], payload: SecretExportPayload, from file: String) -> String {
-        let dates = Dictionary(payload.records.map { ($0.name, $0) }, uniquingKeysWith: { first, _ in first })
+    static func report(results: [RestoreResult], from file: String) -> String {
         let restored = results.filter { Self.restored($0) }
         var lines = [String(localized: "Restored \(restored.count) of \(results.count) secrets from \(file)", bundle: .app)]
         for result in results {
-            switch result {
-            case .restored(let name):
-                let record = dates[name]
-                lines.append(
-                    "\(name)\t" + String(localized: "restored", bundle: .app)
-                        + "\t" + String(localized: "created \(SecretExport.date(record?.created))", bundle: .app)
-                        + "\t" + String(localized: "modified \(SecretExport.date(record?.modified))", bundle: .app))
-            case .skipped(let name, let reason):
-                lines.append("\(name)\t" + String(localized: "skipped", bundle: .app) + "\t\(reason)")
+            guard case .skipped(let name, let reason) = result else {
+                continue
             }
+            lines.append("\(name)\t" + String(localized: "skipped", bundle: .app) + "\t\(reason)")
         }
         return lines.joined(separator: "\n")
     }

@@ -11,9 +11,9 @@ private let resources = URL(filePath: #filePath).appending(path: "../../../Resou
     let long = [String(repeating: "x", count: 2000)]
     let accesses: [Access] = [
         .get(name), .replace(name), .delete(name), .show(name),
-        .run([name], program: "/bin/ls", arguments: []),
-        .run([name], program: "/bin/ls", arguments: long),
-        .run([name, try SecretName("b")], program: "/bin/ls", arguments: ["-l"]),
+        .run([name], program: "/bin/ls", target: nil, arguments: []),
+        .run([name], program: "/bin/ls", target: nil, arguments: long),
+        .run([name, try SecretName("b")], program: "/bin/ls", target: nil, arguments: ["-l"]),
         .export([name], file: "secrets.aea"),
         .export([name, try SecretName("b")], file: "secrets.aea"),
         .restore([name], replaces: [name], file: "secrets.aea"),

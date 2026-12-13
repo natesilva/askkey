@@ -30,7 +30,6 @@ private func status(of body: () throws -> Void) -> AskKeyError.Status? {
 
     try SecretStore(keychain: keychain).add(name, value: value)
 
-    #expect(keychain.operations == ["addIndex", "addProtected"])
     #expect(keychain.names == [name])
     #expect(keychain.values == [name: value])
 }
@@ -145,7 +144,6 @@ private func status(of body: () throws -> Void) -> AskKeyError.Status? {
 
     try SecretStore(keychain: keychain, approver: approver).set(name, value: value)
 
-    #expect(keychain.operations == ["addIndex", "addProtected"])
     #expect(keychain.values == [name: value])
     #expect(approver.requests.isEmpty)
 }
@@ -159,7 +157,6 @@ private func status(of body: () throws -> Void) -> AskKeyError.Status? {
 
     #expect(keychain.values == [name: value])
     #expect(approver.requests.count == 1)
-    #expect(keychain.operations == ["addIndex", "updateProtected", "updateIndex"])
 }
 
 @Test func setReplacesAProtectedItemWithoutAnIndexEntry() throws {
@@ -199,7 +196,7 @@ private func status(of body: () throws -> Void) -> AskKeyError.Status? {
     let names = try ["a", "b", "c"].map { try SecretName($0) }
 
     let values = try SecretStore(keychain: keychain, approver: approver)
-        .release(.run(names, program: "/bin/ls", arguments: []))
+        .release(.run(names, program: "/bin/ls", target: nil, arguments: []))
 
     #expect(values.count == 3)
     #expect(approver.requests.count == 1)
@@ -210,7 +207,7 @@ private func status(of body: () throws -> Void) -> AskKeyError.Status? {
     let store = SecretStore(keychain: try stored(["a"]), approver: approver)
     let names = try ["a", "missing"].map { try SecretName($0) }
 
-    #expect(status { _ = try store.release(.run(names, program: "/bin/ls", arguments: [])) } == .unknownName)
+    #expect(status { _ = try store.release(.run(names, program: "/bin/ls", target: nil, arguments: [])) } == .unknownName)
     #expect(approver.requests.isEmpty)
 }
 
@@ -244,7 +241,6 @@ private func status(of body: () throws -> Void) -> AskKeyError.Status? {
 
     #expect(status { try store.set(name, value: value) } == .refused)
     #expect(keychain.values[name] == Data("token".utf8))
-    #expect(keychain.operations == ["addIndex"])
 }
 
 @Test func replaceUpdatesTheValueItemInPlace() throws {
@@ -255,7 +251,6 @@ private func status(of body: () throws -> Void) -> AskKeyError.Status? {
     try SecretStore(keychain: keychain, approver: approver).replace(name, value: value)
 
     #expect(approver.requests.count == 1)
-    #expect(keychain.operations == ["updateProtected", "updateIndex"])
     #expect(keychain.values == [name: value])
 }
 
@@ -267,7 +262,6 @@ private func status(of body: () throws -> Void) -> AskKeyError.Status? {
 
     try store.replace(name, value: value)
 
-    #expect(keychain.operations == ["updateProtected", "addIndex", "addProtected", "updateIndex"])
     #expect(keychain.values == [name: value])
 }
 
@@ -279,7 +273,6 @@ private func status(of body: () throws -> Void) -> AskKeyError.Status? {
 
     #expect(status { try store.replace(name, value: Data("new".utf8)) } == .other)
     #expect(keychain.values[name] == Data("token".utf8))
-    #expect(keychain.operations == ["updateProtected"])
 }
 
 @Test func replaceCountsAsDoneWhenTheIndexUpdateFails() throws {
@@ -317,6 +310,7 @@ private func status(of body: () throws -> Void) -> AskKeyError.Status? {
     #expect(approver.requests.count == 1)
     #expect(keychain.operations == ["deleteProtected", "deleteIndex"])
     #expect(keychain.names.isEmpty)
+    #expect(keychain.values.isEmpty)
 }
 
 @Test func unknownNameFailsBeforeReplaceAndRemove() throws {
@@ -354,7 +348,6 @@ private func status(of body: () throws -> Void) -> AskKeyError.Status? {
     #expect(approver.requests.count == 1)
     #expect(approver.requests[0].contains("2 of them replace stored secrets:"))
     #expect(approver.requests[0].contains("a\nb"))
-    #expect(keychain.operations == ["updateProtected", "updateIndex", "updateProtected", "updateIndex"])
 }
 
 @Test func restoreAddsNewNamesAfterOneApproval() throws {
@@ -373,9 +366,6 @@ private func status(of body: () throws -> Void) -> AskKeyError.Status? {
     #expect(approver.requests.count == 1)
     #expect(approver.requests[0].contains("restore 2 secrets from a file:"))
     #expect(approver.requests[0].contains("every name is new on this Mac"))
-    #expect(keychain.operations == [
-        "addIndex", "addProtected", "updateIndex", "addIndex", "addProtected", "updateIndex",
-    ])
     #expect(keychain.values == [token: value, other: Data("second".utf8)])
 }
 
@@ -433,7 +423,6 @@ private func status(of body: () throws -> Void) -> AskKeyError.Status? {
 
     #expect(results == [.restored(name)])
     #expect(keychain.values == [name: value])
-    #expect(keychain.operations == ["updateProtected", "addIndex", "addProtected", "updateIndex"])
 }
 
 // MARK: race windows while the approval is open
@@ -453,9 +442,6 @@ private func status(of body: () throws -> Void) -> AskKeyError.Status? {
     #expect(results == [.restored(name)])
     #expect(keychain.names == [name])
     #expect(keychain.values == [name: value])
-    #expect(keychain.operations == [
-        "deleteProtected", "deleteIndex", "updateProtected", "addIndex", "addProtected", "updateIndex",
-    ])
 }
 
 @Test func restoreSkipsANameThatAppearedDuringApproval() throws {

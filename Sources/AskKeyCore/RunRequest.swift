@@ -8,13 +8,20 @@ public struct RunRequest {
 
     public let variables: [Variable]
     public let program: String
+    public let executable: String
     public let arguments: [String]
     private let command: String
 
     public var access: Access {
         var seen: Set<SecretName> = []
         let names = variables.map(\.secret).filter { seen.insert($0).inserted }
-        return .run(names, program: program, arguments: arguments)
+        return .run(names, program: executable, target: program == executable ? nil : program, arguments: arguments)
+    }
+
+    public func validateBeforeRun() throws {
+        guard try Self.physical(executable) == program else {
+            throw AskKeyError(.other, localized: "the program changed after the approval. Run askkey again")
+        }
     }
 
     public init(env: [String], command: [String], searchPath: String, directory: String) throws {
@@ -35,7 +42,8 @@ public struct RunRequest {
         self.variables = variables
         self.command = first
         arguments = Array(command.dropFirst())
-        program = try Self.resolve(first, searchPath: searchPath, directory: directory)
+        executable = try Self.find(first, searchPath: searchPath, directory: directory)
+        program = try Self.physical(executable)
     }
 
     public var argumentVector: [String] { [command] + arguments }
@@ -68,7 +76,7 @@ public struct RunRequest {
         return Variable(variable: variable, secret: try SecretName(String(parts[1])))
     }
 
-    private static func resolve(_ command: String, searchPath: String, directory: String) throws -> String {
+    private static func find(_ command: String, searchPath: String, directory: String) throws -> String {
         func absolute(_ path: String) -> String {
             path.hasPrefix("/") ? path : (directory as NSString).appendingPathComponent(path)
         }
@@ -84,7 +92,7 @@ public struct RunRequest {
         guard !command.isEmpty, let found else {
             throw AskKeyError(.invalidInput, localized: "'\(command)' is not an executable program")
         }
-        return try physical(found)
+        return URL(filePath: found).standardized.path(percentEncoded: false)
     }
 
     private static func physical(_ path: String) throws -> String {

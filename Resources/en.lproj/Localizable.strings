@@ -18,16 +18,13 @@
 
 /* Window */
 "Keychain secrets that scripts and agents cannot read until you approve." = "Keychain secrets that scripts and agents cannot read until you approve.";
-"Reading your shell's PATH…" = "Reading your shell's PATH…";
 "Command Line Tool" = "Command Line Tool";
 "Type %@ in a terminal." = "Type %@ in a terminal.";
+"Make sure ~/.local/bin is on your PATH." = "Make sure ~/.local/bin is on your PATH.";
 "To install the Command Line Tool, move askkey to the Applications folder and open it again." = "To install the Command Line Tool, move askkey to the Applications folder and open it again.";
-"Your PATH has no ~/.local/bin or ~/bin. To install in /usr/local/bin, move askkey to /Applications and open it again." = "Your PATH has no ~/.local/bin or ~/bin. To install in /usr/local/bin, move askkey to /Applications and open it again.";
 "Install Command Line Tool" = "Install Command Line Tool";
 "Adds %@ to %@." = "Adds %@ to %@.";
-"macOS will ask for an administrator password." = "macOS will ask for an administrator password.";
 "%@ is used by another program and is not changed." = "%@ is used by another program and is not changed.";
-"installation failed" = "installation failed";
 "This app does not need to be open for askkey to work." = "This app does not need to be open for askkey to work.";
 "About askkey" = "About askkey";
 "Copyright © 2026 %@" = "Copyright © 2026 %@";
@@ -45,18 +42,9 @@
 "No results" = "No results";
 "The request was not approved." = "The request was not approved.";
 "This value is not text." = "This value is not text.";
-"Sort" = "Sort";
-"Sort by" = "Sort by";
-"Order" = "Order";
-"Ascending" = "Ascending";
-"Descending" = "Descending";
 "Created" = "Created";
 "Modified" = "Modified";
 "Dates" = "Dates";
-"Today" = "Today";
-"Yesterday" = "Yesterday";
-"This Week" = "This Week";
-"Earlier" = "Earlier";
 "The value is kept on one line. Line breaks are not kept." = "The value is kept on one line. Line breaks are not kept.";
 "A secret with this name already exists." = "A secret with this name already exists.";
 "macOS cannot find the stored value for this secret." = "macOS cannot find the stored value for this secret.";
@@ -99,6 +87,8 @@
 "cannot store the item" = "cannot store the item";
 "%@: %@ (%d)" = "%@: %@ (%d)";
 "%@. Log in to this Mac and unlock the screen" = "%@. Log in to this Mac and unlock the screen";
+"the passphrase is empty" = "the passphrase is empty";
+"the passphrase must be at least 8 characters" = "the passphrase must be at least 8 characters";
 "the passphrase is not valid UTF-8" = "the passphrase is not valid UTF-8";
 "the passphrase is longer than %lld bytes" = "the passphrase is longer than %lld bytes";
 "the archive does not accept this passphrase" = "the archive does not accept this passphrase";
@@ -122,6 +112,7 @@
 "DYLD_ variables are not allowed" = "DYLD_ variables are not allowed";
 "'%@' is not an executable program" = "'%@' is not an executable program";
 "cannot resolve '%@'" = "cannot resolve '%@'";
+"the program changed after the approval. Run askkey again" = "the program changed after the approval. Run askkey again";
 "'%@' can no longer be read. Run 'askkey remove %@', then set it again" = "'%@' can no longer be read. Run 'askkey remove %@', then set it again";
 "the name '%@' changed while the approval was open. Run the import again" = "the name '%@' changed while the approval was open. Run the import again";
 "there is no secret named '%@'" = "there is no secret named '%@'";
@@ -129,13 +120,10 @@
 "cannot protect the secret: %@" = "cannot protect the secret: %@";
 "the passphrases do not match. Nothing was written" = "the passphrases do not match. Nothing was written";
 "the passphrase needs a terminal. Run askkey in an interactive terminal" = "the passphrase needs a terminal. Run askkey in an interactive terminal";
-"the passphrase is empty" = "the passphrase is empty";
-"the passphrase must be at least 8 characters" = "the passphrase must be at least 8 characters";
 "the values do not match. Nothing was stored" = "the values do not match. Nothing was stored";
 "the value is empty" = "the value is empty";
 "cannot read from the terminal" = "cannot read from the terminal";
 "the input is too long to type" = "the input is too long to type";
-"cannot write in the folder of '%@'" = "cannot write in the folder of '%@'";
 
 /* Prompts and reports */
 "Value for %@: " = "Value for %@: ";
@@ -145,10 +133,6 @@
 "And %lld more." = "And %lld more.";
 "Exported %@ to %@" = "Exported %@ to %@";
 "Restored %lld of %lld secrets from %@" = "Restored %lld of %lld secrets from %@";
-"created %@" = "created %@";
-"modified %@" = "modified %@";
-"not recorded" = "not recorded";
-"restored" = "restored";
 "skipped" = "skipped";
 "1 secret" = "1 secret";
 "%lld secrets" = "%lld secrets";

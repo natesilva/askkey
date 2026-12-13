@@ -3,15 +3,16 @@ import Foundation
 @main
 enum Entry {
     static func main() {
-        if opensWindow(arguments: CommandLine.arguments, parent: getppid()) {
+        if opensWindow(program: CommandLine.arguments.first ?? "") {
             AskKeyApp.main()
         } else {
             AskKeyCommand.main()
         }
     }
 
-    // Finder and Launch Services start the app with no arguments, as a child of launchd.
-    static func opensWindow(arguments: [String], parent: pid_t) -> Bool {
-        arguments.count == 1 && parent == 1
+    // The bundle starts its main executable as askkey-app. The askkey and ak links
+    // start the same executable with a different name.
+    static func opensWindow(program: String) -> Bool {
+        (program as NSString).lastPathComponent == "askkey-app"
     }
 }

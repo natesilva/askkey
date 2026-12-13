@@ -6,8 +6,8 @@ Defines what askkey.app does when a user opens it, and how it puts the command l
 
 ## Requirements
 
-### Requirement: Opening the app shows a window
-Opening `askkey.app` SHALL show a window. Running the command line tool MUST NOT open a window, also without arguments.
+### Requirement: The app and the command line have separate modes
+The app bundle SHALL contain the program `askkey-app` and a command line link `askkey` to it. The entry point SHALL open the window for `askkey-app` and the command line for `askkey` and `ak`. Opening `askkey.app` SHALL show a window. Running the command line tool MUST NOT open a window, also without arguments.
 
 #### Scenario: Opened in Finder
 - **WHEN** the user opens `askkey.app`
@@ -18,22 +18,18 @@ Opening `askkey.app` SHALL show a window. Running the command line tool MUST NOT
 - **THEN** it prints help and opens no window
 
 ### Requirement: Install the command line tool
-The window SHALL offer to create the links `askkey` and `ak` to the program in the app, in the first of `~/.local/bin` and `~/bin` that is on the user's shell `PATH`, or else in `/usr/local/bin`. It MUST NOT change shell configuration.
+The window SHALL offer to create the links `askkey` and `ak` in `~/.local/bin`. It MUST create that folder when it is missing and MUST NOT change shell configuration. The window SHALL tell the user to add `~/.local/bin` to `PATH` when necessary.
 
-#### Scenario: User folder on the PATH
-- **WHEN** `~/.local/bin` is on the `PATH` and the user selects the install button
-- **THEN** both commands work in a new shell, without a password prompt
+#### Scenario: Install in the user folder
+- **WHEN** the user selects the install button
+- **THEN** both commands work in a new shell when `~/.local/bin` is on the `PATH`, without a password prompt
 
-#### Scenario: No user folder on the PATH
-- **WHEN** neither user folder is on the `PATH`, or the `PATH` cannot be determined, and the user installs and gives administrator approval
-- **THEN** the links are created in `/usr/local/bin`
-
-#### Scenario: Approval canceled
-- **WHEN** the user cancels the administrator prompt
-- **THEN** nothing changes
+#### Scenario: Missing folder
+- **WHEN** `~/.local/bin` does not exist and the user selects the install button
+- **THEN** askkey creates the folder and the links
 
 ### Requirement: Links point to an installed app
-The app MUST offer installation only when it is a release app at `/Applications/askkey.app` or `~/Applications/askkey.app`, and otherwise SHALL say what to do. Installation in `/usr/local/bin` MUST be offered only from `/Applications/askkey.app`.
+The app MUST offer installation only when it is a release app at `/Applications/askkey.app` or `~/Applications/askkey.app`, and otherwise SHALL say what to do.
 
 #### Scenario: Opened from the Downloads folder
 - **WHEN** the user opens the app from `~/Downloads`

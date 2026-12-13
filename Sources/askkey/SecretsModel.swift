@@ -10,42 +10,9 @@ final class SecretsModel {
         case setup
     }
 
-    enum SortField: String, CaseIterable, Hashable {
-        case name
-        case created
-        case modified
-    }
-
-    struct Sort: Equatable {
-        var field: SortField
-        var ascending: Bool
-
-        static let `default` = Sort(field: .name, ascending: true)
-    }
-
-    enum GroupTitle: String, CaseIterable {
-        case today
-        case yesterday
-        case thisWeek
-        case earlier
-    }
-
-    struct Group: Identifiable {
-        let title: GroupTitle?
-        let secrets: [Secret]
-
-        var id: String { title?.rawValue ?? "rows" }
-    }
-
-    private static let sortFieldKey = "sortField"
-    private static let sortAscendingKey = "sortAscending"
-
     private let store: SecretStore
     private let pasteboard: (String) -> Void
     private let showTimeout: Duration
-    private let defaults: UserDefaults
-    private let now: () -> Date
-    private var today: Date
     private var hideTask: Task<Void, Never>?
 
     private(set) var secrets: [Secret] = []
@@ -53,7 +20,6 @@ final class SecretsModel {
     private(set) var shownValue: Data?
     private(set) var message: String?
     private(set) var isBusy = false
-    private(set) var sort: Sort
     var query = ""
     var isAdding = false
     var findRequested = false
@@ -61,19 +27,11 @@ final class SecretsModel {
     init(
         store: SecretStore,
         pasteboard: @escaping (String) -> Void,
-        showTimeout: Duration = .seconds(30),
-        defaults: UserDefaults = .standard,
-        now: @escaping () -> Date = Date.init
+        showTimeout: Duration = .seconds(30)
     ) {
         self.store = store
         self.pasteboard = pasteboard
         self.showTimeout = showTimeout
-        self.defaults = defaults
-        self.now = now
-        today = now()
-        let field = defaults.string(forKey: Self.sortFieldKey).flatMap(SortField.init(rawValue:)) ?? Sort.default.field
-        let ascending = defaults.object(forKey: Self.sortAscendingKey) as? Bool ?? Sort.default.ascending
-        sort = Sort(field: field, ascending: ascending)
         Task { [weak self] in
             for await _ in NotificationCenter.default.notifications(named: NSApplication.didResignActiveNotification) {
                 self?.hide()
@@ -81,11 +39,6 @@ final class SecretsModel {
         }
         Task { [weak self] in
             for await _ in NotificationCenter.default.notifications(named: NSApplication.didBecomeActiveNotification) {
-                self?.load()
-            }
-        }
-        Task { [weak self] in
-            for await _ in NotificationCenter.default.notifications(named: .NSCalendarDayChanged) {
                 self?.load()
             }
         }
@@ -101,44 +54,8 @@ final class SecretsModel {
         return secrets.first { $0.name == name }
     }
 
-    var availableFields: [SortField] {
-        SortField.allCases.filter { field in
-            field == .name || secrets.contains { date(of: $0, for: field) != nil }
-        }
-    }
-
-    var groups: [Group] {
-        let visible = secrets.filter { query.isEmpty || $0.name.description.range(of: query, options: .caseInsensitive) != nil }
-        let sort = availableFields.contains(self.sort.field) ? self.sort : .default
-        guard sort.field != .name else {
-            return [Group(title: nil, secrets: visible.sorted { byName($0, $1, ascending: sort.ascending) })]
-        }
-
-        var buckets: [GroupTitle: [Secret]] = [:]
-        var undated: [Secret] = []
-        for secret in visible {
-            guard let date = date(of: secret, for: sort.field) else {
-                undated.append(secret)
-                continue
-            }
-            buckets[title(for: date), default: []].append(secret)
-        }
-        for title in buckets.keys {
-            buckets[title]?.sort { byDate($0, $1, field: sort.field, ascending: sort.ascending) }
-        }
-
-        let order: [GroupTitle] = sort.ascending ? [.earlier, .thisWeek, .yesterday, .today] : [.today, .yesterday, .thisWeek, .earlier]
-        var groups = order.compactMap { title in buckets[title].map { Group(title: title, secrets: $0) } }
-        if !undated.isEmpty {
-            groups.append(Group(title: nil, secrets: undated.sorted { byName($0, $1, ascending: true) }))
-        }
-        return groups
-    }
-
-    func setSort(_ sort: Sort) {
-        self.sort = sort
-        defaults.set(sort.field.rawValue, forKey: Self.sortFieldKey)
-        defaults.set(sort.ascending, forKey: Self.sortAscendingKey)
+    var visibleSecrets: [Secret] {
+        secrets.filter { query.isEmpty || $0.name.description.range(of: query, options: .caseInsensitive) != nil }
     }
 
     func load() {
@@ -245,53 +162,11 @@ final class SecretsModel {
     }
 
     private func refresh() throws {
-        today = now()
         secrets = try store.list()
         if let name = selectedName, !secrets.contains(where: { $0.name == name }) {
             hide()
             selection = nil
         }
-    }
-
-    private func date(of secret: Secret, for field: SortField) -> Date? {
-        switch field {
-        case .name: nil
-        case .created: secret.created
-        case .modified: secret.modified
-        }
-    }
-
-    private func byName(_ lhs: Secret, _ rhs: Secret, ascending: Bool) -> Bool {
-        ascending
-            ? lhs.name.description < rhs.name.description
-            : lhs.name.description > rhs.name.description
-    }
-
-    private func byDate(_ lhs: Secret, _ rhs: Secret, field: SortField, ascending: Bool) -> Bool {
-        let left = date(of: lhs, for: field) ?? .distantPast
-        let right = date(of: rhs, for: field) ?? .distantPast
-        if left == right {
-            return byName(lhs, rhs, ascending: true)
-        }
-        return ascending ? left < right : left > right
-    }
-
-    private func title(for date: Date) -> GroupTitle {
-        let calendar = Calendar.current
-        let startOfToday = calendar.startOfDay(for: today)
-        guard
-            let startOfYesterday = calendar.date(byAdding: .day, value: -1, to: startOfToday),
-            let startOfWeek = calendar.dateInterval(of: .weekOfYear, for: today)?.start
-        else {
-            return .earlier
-        }
-        if date >= startOfToday {
-            return .today
-        }
-        if date >= startOfYesterday {
-            return .yesterday
-        }
-        return date >= startOfWeek ? .thisWeek : .earlier
     }
 
     private func scheduleHide() {

@@ -93,7 +93,8 @@ public struct SecretStore: Sendable {
         for record in records {
             do {
                 try requireText(record.value)
-                try writeRecord(record, replaces: index.contains(record.name), context: context, control: control)
+                try write(
+                    record, replaces: index.contains(record.name), context: context, control: control)
                 results.append(.restored(record.name))
             } catch let error as AskKeyError {
                 results.append(.skipped(record.name, reason: error.message))
@@ -102,35 +103,33 @@ public struct SecretStore: Sendable {
         return results
     }
 
-    /// Writes one record so that the index entry and the value item stay consistent: either
-    /// both exist or neither does. A name that another run removes or adds while the approval
-    /// is open leaves no unlisted value behind; the caller reports it for a re-run.
-    private func writeRecord(
+    /// Writes one record so that the index entry and the value item stay consistent:
+    /// either both exist or neither does. A name that another run removes or adds while the
+    /// approval is open leaves no unlisted value behind.
+    private func write(
         _ record: RestoreRecord, replaces: Bool, context: LAContext, control: SecAccessControl
     ) throws {
         let name = record.name
         let stamp = indexData()
-        var reservedIndex = false
+        let indexAdded: Bool
         if replaces {
             if try keychain.updateProtected(name, value: record.value, context: context) {
                 try? keychain.updateIndex(name, data: stamp)
                 return
             }
             // The name was removed while the approval was open: reserve its index again.
-            if (try keychain.addIndex(name, data: stamp)) == .added {
-                reservedIndex = true
-            }
+            indexAdded = try keychain.addIndex(name, data: stamp) == .added
         } else {
             guard try keychain.addIndex(name, data: stamp) == .added else {
                 throw AskKeyError.nameExists(name)
             }
-            reservedIndex = true
+            indexAdded = true
         }
         let added: AddResult
         do {
             added = try keychain.addProtected(name, value: record.value, accessControl: control)
         } catch {
-            if reservedIndex {
+            if indexAdded {
                 try? keychain.deleteIndex(name)
             }
             throw error
@@ -148,7 +147,7 @@ public struct SecretStore: Sendable {
         let context = try approver.approve(reason: Access.replace(name).reason())
         defer { context.invalidate() }
 
-        try writeRecord(RestoreRecord(name: name, value: value), replaces: true, context: context, control: control)
+        try write(RestoreRecord(name: name, value: value), replaces: true, context: context, control: control)
     }
 
     public func remove(_ name: SecretName) throws {

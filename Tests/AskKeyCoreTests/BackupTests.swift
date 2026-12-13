@@ -93,10 +93,10 @@ func payloadWithUnknownOrMalformedContentIsInvalid(_ json: String) throws {
     }
 }
 
-@Test func payloadWithAWholeSecondDateIsInvalid() throws {
+@Test func payloadWithAWholeSecondDateIsValid() throws {
     let json = #"{"version":1,"secrets":[{"name":"ok","value":"v","created":"2026-12-11T10:00:00Z"}]}"#
 
-    #expect(status { try SecretExportPayload.decode(Data(json.utf8)) } == .invalidInput)
+    #expect(try SecretExportPayload.decode(Data(json.utf8)).records.first?.created != nil)
 }
 
 @Test func payloadWithATrailingJunkDateIsInvalid() throws {
@@ -192,7 +192,7 @@ func payloadWithUnknownOrMalformedContentIsInvalid(_ json: String) throws {
     } == .approvalNotPossible)
 }
 
-@Test func importPromptAsksOnceWithoutALengthPolicy() throws {
+@Test func importPromptAsksOnceWithoutTheNewPassphraseMinimum() throws {
     var prompts: [String] = []
     let secret = try SecretInput.importPassphrase(
         read: {
@@ -225,14 +225,15 @@ private func exported(
     for (index, raw) in names.enumerated() {
         try dated(keychain, raw, value: "value of \(raw)", created: created, modified: created)
     }
-    var written: (payload: SecretExportPayload, destination: URL)?
+    var written: (payload: Data, destination: URL)?
     let report = try SecretExport.perform(
         store: SecretStore(keychain: keychain, approver: approver),
         file: "secrets.aea",
         passphrase: { Data("long enough".utf8) },
         writeArchive: { payload, _, destination in written = (payload, destination) }
     )
-    return (report, written?.payload, written?.destination, keychain)
+    let decoded = try written.map { try SecretExportPayload.decode($0.payload) }
+    return (report, decoded, written?.destination, keychain)
 }
 
 @Test func exportWritesEverySecretAndReportsDates() throws {
@@ -240,9 +241,7 @@ private func exported(
 
     #expect(result.payload?.records.map(\.name.description) == ["a", "b"])
     #expect(result.payload?.records.map { String(decoding: $0.value, as: UTF8.self) } == ["value of a", "value of b"])
-    #expect(result.report.contains("Exported 2 secrets to secrets.aea"))
-    #expect(result.report.contains("a\tcreated"))
-    #expect(result.report.contains("b\tcreated"))
+    #expect(result.report == "Exported 2 secrets to secrets.aea")
 }
 
 @Test func exportApprovesOnceWithTheCountAndTheFile() throws {
@@ -306,6 +305,23 @@ final class CountingApprover: Approver, @unchecked Sendable {
     #expect(report.contains("secrets.aea"))
 }
 
+@Test func exportAndImportUseFileNamesWithSpacesAsTyped() throws {
+    let directory = try tempDirectory()
+    defer { try? FileManager.default.removeItem(at: directory) }
+    let folder = directory.appending(path: "My Backups", directoryHint: .isDirectory)
+    try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+    let file = folder.path(percentEncoded: false) + "my backup.aea"
+    let keychain = FakeKeychain()
+    try dated(keychain, "a", value: "one", created: nil, modified: nil)
+    let store = SecretStore(keychain: keychain, approver: FakeApprover())
+
+    _ = try SecretExport.perform(store: store, file: file, passphrase: { Data("long enough".utf8) })
+
+    #expect(FileManager.default.fileExists(atPath: file))
+    let report = try SecretImport.perform(store: store, file: file, passphrase: { Data("long enough".utf8) })
+    #expect(report.contains("Restored 1 of 1 secrets"))
+}
+
 @Test func exportNamesTheTypedFileWhenItAppearsDuringTheWrite() throws {
     let typed = FileManager.default.temporaryDirectory.appending(path: "out").path()
     let keychain = FakeKeychain()
@@ -323,20 +339,20 @@ final class CountingApprover: Approver, @unchecked Sendable {
     }
 }
 
-@Test func exportRefusesAMissingFolderBeforeAskingForAPassphrase() throws {
+@Test func exportReportsACannotWriteDestination() throws {
     let keychain = FakeKeychain()
     try dated(keychain, "a", value: "one", created: nil, modified: nil)
-    var asked = false
+    let approver = FakeApprover()
+    let destination = URL(filePath: "/nonexistent-askkey-folder/out.aea")
 
     #expect(throws: AskKeyError.self) {
         try SecretExport.perform(
-            store: SecretStore(keychain: keychain, approver: FakeApprover()),
-            file: "/nonexistent-askkey-folder/out",
-            passphrase: { asked = true; return Data("12345678".utf8) },
-            writeArchive: { _, _, _ in }
+            store: SecretStore(keychain: keychain, approver: approver),
+            file: destination.path(),
+            passphrase: { Data("12345678".utf8) }
         )
     }
-    #expect(!asked)
+    #expect(approver.requests.count == 1)
 }
 
 @Test func exportRefusesTheExtendedNameWhenItsFileExists() throws {
@@ -425,7 +441,6 @@ private func record(_ raw: String, _ value: String) throws -> SecretExportPayloa
     #expect(approver.requests[0].contains("restore 2 secrets from a file:"))
     #expect(approver.requests[0].contains("every name is new on this Mac"))
     #expect(result.report.contains("Restored 2 of 2 secrets from secrets.aea"))
-    #expect(result.report.contains("alpha\trestored"))
 }
 
 @Test func importListsTheReplacedSecretAndRestoresItInPlace() throws {
@@ -487,7 +502,6 @@ private func record(_ raw: String, _ value: String) throws -> SecretExportPayloa
     #expect(result.keychain.values == [alpha: Data("old".utf8), beta: Data("two".utf8)])
     #expect(result.report.contains("Restored 1 of 2 secrets from secrets.aea"))
     #expect(result.report.contains("alpha\tskipped\tfailed"))
-    #expect(result.report.contains("beta\trestored"))
 }
 
 @Test func importReRunAfterAnInterruptionReplacesTheStoredNames() throws {

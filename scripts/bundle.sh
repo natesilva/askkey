@@ -48,7 +48,9 @@ swift build -c release $architectures --product askkey \
 
 rm -rf $app
 mkdir -p $app/Contents/MacOS $app/Contents/Resources
-cp "$(swift build -c release $architectures --show-bin-path)/askkey" $app/Contents/MacOS/askkey
+bin=$(swift build -c release $architectures --show-bin-path)
+cp "$bin/askkey" $app/Contents/MacOS/askkey-app
+ln -s askkey-app $app/Contents/MacOS/askkey
 version=$($app/Contents/MacOS/askkey --version)
 cp $profile $app/Contents/embedded.provisionprofile
 cp -R Resources/en.lproj Resources/skills $app/Contents/Resources/
@@ -68,7 +70,7 @@ plutil -create xml1 $plist
 plutil -insert CFBundleDevelopmentRegion -string en $plist
 plutil -insert CFBundleIdentifier -string $identifier $plist
 plutil -insert CFBundleName -string $name $plist
-plutil -insert CFBundleExecutable -string askkey $plist
+plutil -insert CFBundleExecutable -string askkey-app $plist
 plutil -insert CFBundleIconFile -string AppIcon $plist
 plutil -insert CFBundleIconName -string AppIcon $plist
 plutil -insert CFBundlePackageType -string APPL $plist
@@ -84,5 +86,5 @@ plutil -insert keychain-access-groups -json "[\"$access_group\"]" $entitlements
 
 codesign --force --options runtime $timestamp \
   --sign "$identity" --entitlements $entitlements $app
-codesign --verify --strict $app
+codesign --verify --strict --verbose=2 $app
 $app/Contents/MacOS/askkey --skill | cmp - Resources/skills/askkey/SKILL.md

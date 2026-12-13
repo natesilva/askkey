@@ -27,7 +27,7 @@ swift test
 scripts/bundle.sh release
 
 app=build/askkey.app
-program=$app/Contents/MacOS/askkey
+program=$app/Contents/MacOS/askkey-app
 lipo $program -verify_arch arm64
 lipo $program -verify_arch x86_64
 built_version=$(plutil -extract CFBundleShortVersionString raw $app/Contents/Info.plist)

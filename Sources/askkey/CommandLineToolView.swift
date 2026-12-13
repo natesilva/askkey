@@ -2,21 +2,26 @@ import AskKeyCore
 import SwiftUI
 
 struct CommandLineToolView: View {
-    @State private var tool: CommandLineTool?
+    @State private var tool: CommandLineTool
     @State private var failure: String?
+
+    init() {
+        _tool = State(initialValue: CommandLineTool(
+            program: Self.commandLineProgram,
+            home: FileManager.default.homeDirectoryForCurrentUser.path))
+    }
+
+    private static var commandLineProgram: String {
+        Bundle.main.bundleURL.appending(path: "Contents/MacOS/askkey").path(percentEncoded: false)
+    }
 
     var body: some View {
         Group {
-            if let tool {
-                content(for: tool)
-            } else {
-                ProgressView("Reading your shell's PATH…")
-            }
+            content(for: tool)
             if let failure {
                 Text(failure).foregroundStyle(.red)
             }
         }
-        .task { await refresh() }
     }
 
     @ViewBuilder private func content(for tool: CommandLineTool) -> some View {
@@ -29,6 +34,7 @@ struct CommandLineToolView: View {
                 Image(systemName: "checkmark.circle.fill").foregroundStyle(.green)
             }
             caption(Text("Type \(installed.formatted(.list(type: .or))) in a terminal."))
+            caption(Text("Make sure ~/.local/bin is on your PATH."))
             Text("This app does not need to be open for askkey to work.")
                 .font(.footnote)
                 .foregroundStyle(.secondary)
@@ -37,19 +43,15 @@ struct CommandLineToolView: View {
             switch obstacle {
             case .appNotInApplications:
                 Text("To install the Command Line Tool, move askkey to the Applications folder and open it again.")
-            case .administratorNeedsSystemApplications:
-                Text("Your PATH has no ~/.local/bin or ~/bin. To install in /usr/local/bin, move askkey to /Applications and open it again.")
             }
         } else if !tool.installable.isEmpty {
-            Button("Install Command Line Tool") { install(tool) }
+            Button("Install Command Line Tool") { install() }
                 .buttonStyle(.borderedProminent)
                 .controlSize(.large)
             let names = tool.installable.map(\.name).formatted(.list(type: .and))
             let folder = (tool.directory as NSString).abbreviatingWithTildeInPath
             caption(Text("Adds \(names) to \(folder)."))
-            if tool.needsAdministrator {
-                caption(Text("macOS will ask for an administrator password."))
-            }
+            caption(Text("Make sure ~/.local/bin is on your PATH."))
         }
         ForEach(foreign, id: \.self) { name in
             caption(Text("\(name) is used by another program and is not changed."))
@@ -60,35 +62,16 @@ struct CommandLineToolView: View {
         text.font(.callout).foregroundStyle(.secondary)
     }
 
-    private func refresh() async {
-        let searchPath = await Task.detached { LoginShell.searchPath() }.value
-        tool = CommandLineTool(
-            program: Bundle.main.executablePath ?? "",
-            home: FileManager.default.homeDirectoryForCurrentUser.path,
-            searchPath: searchPath)
-    }
-
-    private func install(_ tool: CommandLineTool) {
+    private func install() {
         failure = nil
+        let tool = CommandLineTool(
+            program: Self.commandLineProgram,
+            home: FileManager.default.homeDirectoryForCurrentUser.path)
         do {
-            if tool.needsAdministrator {
-                try runAsAdministrator(tool.administratorCommand)
-            } else {
-                try tool.installInUserDirectory()
-            }
+            try tool.install()
         } catch {
             failure = error.localizedDescription
         }
-        Task { await refresh() }
-    }
-
-    private func runAsAdministrator(_ command: String) throws {
-        let cancelled = -128
-        var error: NSDictionary?
-        NSAppleScript(source: "do shell script \"\(command)\" with administrator privileges")?
-            .executeAndReturnError(&error)
-        guard let error, error[NSAppleScript.errorNumber] as? Int != cancelled else { return }
-        let message = error[NSAppleScript.errorMessage] as? String ?? String(localized: "installation failed")
-        throw NSError(domain: "askkey", code: 1, userInfo: [NSLocalizedDescriptionKey: message])
+        self.tool = tool
     }
 }

@@ -41,7 +41,7 @@ public struct LocalApprover: Approver {
             return AskKeyError(.other, localized: "approval failed: \(error?.localizedDescription ?? AskKeyError.unknownReason)")
         }
         switch error.code {
-        case .userCancel, .userFallback, .authenticationFailed:
+        case .userCancel, .userFallback:
             return AskKeyError(.refused, localized: "the request was not approved")
         case .notInteractive, .systemCancel, .passcodeNotSet, .biometryNotAvailable,
             .biometryNotEnrolled, .biometryLockout, .companionNotAvailable:
