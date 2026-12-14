@@ -33,11 +33,11 @@ The dialog SHALL show, in this order: the operation, every secret name, and for 
 
 #### Scenario: Layout
 - **WHEN** any approval dialog appears
-- **THEN** each secret name stands on its own line, and the period that the system adds follows a fixed sentence, not a name or an argument
+- **THEN** each secret name stands on its own line, and the period that the system adds does not follow an argument. It follows the secret name in the `get` dialog and a fixed sentence in every other dialog
 
 #### Scenario: Get dialog
 - **WHEN** the user runs `askkey get GITHUB_TOKEN`
-- **THEN** the dialog names `GITHUB_TOKEN` and says that the calling program receives the value
+- **THEN** the dialog names `GITHUB_TOKEN`
 
 #### Scenario: Set dialog when the value is replaced
 - **WHEN** the user sets a value for a secret name that exists

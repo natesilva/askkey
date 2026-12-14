@@ -18,8 +18,8 @@ private func reason(_ arguments: [String], program: String = "/opt/bin/gh") thro
             "run a program with these secrets:\n\na\nb\n\nProgram: /opt/bin/gh\nArguments: pr create\n\nThe program receives the values")
 }
 
-@Test func getReasonSaysWhereTheValueGoes() throws {
-    #expect(try Access.get(SecretName("a")).reason() == "read this secret:\n\na\n\nThe calling program receives the value")
+@Test func getReasonNamesTheSecret() throws {
+    #expect(try Access.get(SecretName("a")).reason() == "read this secret:\n\na")
 }
 
 @Test(arguments: [

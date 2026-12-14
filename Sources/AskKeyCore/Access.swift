@@ -20,7 +20,7 @@ public enum Access: Sendable {
     }
 
     // The system puts "<app> is trying to " before the reason and a period after it.
-    // Each reason ends with a sentence, so that the period does not follow a name or an argument.
+    // Each reason except `get` ends with a sentence, so that the period does not follow a name or an argument.
     func reason(in bundle: Bundle = .app) throws -> String {
         func text(_ key: StaticString, _ english: String.LocalizationValue) -> String {
             String(localized: key, defaultValue: english, bundle: bundle)
@@ -28,7 +28,7 @@ public enum Access: Sendable {
         switch self {
         case .get(let name):
             return try fitting(
-                text("dialog.get", "read this secret:\n\n\(name.description)\n\nThe calling program receives the value"))
+                text("dialog.get", "read this secret:\n\n\(name.description)"))
         case .replace(let name):
             return try fitting(
                 text("dialog.replace", "replace this secret:\n\n\(name.description)\n\nThe old value is lost"))

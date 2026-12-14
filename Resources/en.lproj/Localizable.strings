@@ -1,5 +1,5 @@
 /* Approval dialogs. macOS shows each text after "<app> is trying to " and adds a period. */
-"dialog.get" = "read this secret:\n\n%@\n\nThe calling program receives the value";
+"dialog.get" = "read this secret:\n\n%@";
 "dialog.replace" = "replace this secret:\n\n%@\n\nThe old value is lost";
 "dialog.delete" = "delete this secret:\n\n%@\n\nYou cannot undo this";
 "dialog.show" = "show this secret:\n\n%@\n\nThe value appears in the askkey window or on the clipboard";
