@@ -47,8 +47,6 @@ $ askkey run --env GITHUB_TOKEN -- gh pr create
 
 macOS shows a dialog before the program starts. After you approve it, `gh` runs with `GITHUB_TOKEN` set to the secret. The value does not appear in your terminal or in the transcript of an AI agent.
 
-Any program can ask for a secret this way. The dialog shows which secret it is and which program receives it, so check both before you approve.
-
 <img src="./assets/approval-dialog-macos.webp" alt="Approval request on macOS" width="200">
 
 _On macOS_
