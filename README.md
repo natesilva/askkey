@@ -1,12 +1,18 @@
 # askkey
 
-askkey stores API tokens and other secrets in the macOS keychain. Scripts and AI agents can read a secret only after you approve a dialog with Touch ID, your login password, or your Apple Watch.
+**askkey** stores API tokens and other secrets in the macOS keychain. Scripts and AI agents can use a secret only after you approve the request.
 
-The regular keychain does not give you this control. After you select "Always Allow" one time, any program that runs under your account can read the item later, for example with the `security` command, and no dialog appears.
+A common way to store a secret on macOS is `security add-generic-password`. By default, any program that runs under your account can then read the secret, with no dialog. You can require approval with `-T ""`, but you must type your password, and if you click "Always Allow" one time, the dialog does not appear again.
+
+**askkey** is safer and more convenient:
+
+- Only **askkey** can read your secrets from the keychain.
+- Every read needs your approval. There is no "Always Allow".
+- You can approve with Touch ID or your Apple Watch. Your login password also works.
 
 ## Install
 
-askkey needs macOS 15 or later.
+**askkey** needs macOS 15 or later.
 
 1. Download `askkey-<version>.zip` from the [releases page](https://github.com/natesilva/askkey/releases), unzip it, and move `askkey.app` to `/Applications`.
 2. Open the app and click **Install Command Line Tool**.
@@ -67,7 +73,7 @@ Open **askkey** from your Applications folder to add, show, copy, or delete a se
 
 ## AI agents
 
-askkey includes a skill that teaches an AI agent how to use a secret without reading it. Open the app, select **Setup**, and turn on the skill for each agent that you use: Claude Code, Codex, OpenCode, Pi, or Hermes Agent. For another agent, `askkey --skill` prints the text of the skill.
+**askkey** includes a skill that teaches an AI agent how to use a secret without reading it. Open the app, select **Setup**, and turn on the skill for each agent that you use: Claude Code, Codex, OpenCode, Pi, or Hermes Agent. For another agent, `askkey --skill` prints the text of the skill.
 
 ## Build from source
 
