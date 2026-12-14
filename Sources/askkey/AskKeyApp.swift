@@ -31,7 +31,7 @@ struct AskKeyApp: App {
             }
         }
         .windowResizability(.contentMinSize)
-        .defaultSize(width: 760, height: 480)
+        .defaultSize(width: 1000, height: 620)
         .defaultPosition(UnitPoint(x: 0.5, y: 1.0 / 3))
         .commands {
             CommandGroup(replacing: .appInfo) {

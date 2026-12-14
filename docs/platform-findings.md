@@ -104,6 +104,7 @@ macOS 15.6.1 VM, no enrolled fingerprint:
 - The single-line value field of the sheets does not keep line breaks. Pasting three lines of five characters gave 18 characters.
 - `navigationSplitViewColumnWidth` has no effect on a sidebar whose content is a `VStack` that holds the `List`. The sidebar is 140pt wide, and two toolbar items in the sidebar fall into the overflow menu. A frame with `minWidth: 200, idealWidth: 240, maxWidth: 320` on the `VStack` gives a 200pt sidebar, where both items fit. The modifier on the `List` inside the `VStack`, and `.navigationSplitViewStyle(.balanced)`, change nothing.
 - The approval dialog for a replace opened without keyboard focus in its password field while the value field of the sheet had the focus. Releasing that focus first fixes it.
+- A frame with only `minWidth` on the `VStack` sets the sidebar width of the first launch and keeps the content as wide as the column after the divider moves. The window then writes `NSSplitView Subview Frames main, SidebarNavigationSplitView` to its defaults, and a later launch restores that width (checked 2026-12-14 with `minWidth: 320`).
 - A selected sidebar row draws its name in a bold font that is wider than the width the row lays out. A short name was cut off while the row had room for it. Giving the name the remaining width fixes it.
 
 

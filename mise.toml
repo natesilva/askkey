@@ -31,7 +31,7 @@ depends = ["build:release"]
 run = "scripts/install.sh release"
 
 [tasks.reset]
-description = "Remove the CLI and agent skill links, as before the first install"
+description = "Remove the CLI and agent skill links and the stored window size and position, as before the first install"
 run = "scripts/reset.sh"
 
 [tasks.release]
