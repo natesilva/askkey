@@ -49,7 +49,13 @@ macOS shows a dialog before the program starts. After you approve it, `gh` runs 
 
 Any program can ask for a secret this way. The dialog shows which secret it is and which program receives it, so check both before you approve.
 
-<img src="./assets/example-approval.webp" alt="Approval request" width="200">
+<img src="./assets/approval-dialog-macos.webp" alt="Approval request on macOS" width="200">
+
+_On macOS_
+
+<img src="./assets/approval-dialog-watchos.webp" alt="Approval request on an Apple Watch" width="100">
+
+_On Apple Watch_
 
 ## Commands
 
