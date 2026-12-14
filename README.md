@@ -2,12 +2,12 @@
 
 **askkey** stores API tokens and other secrets in the macOS keychain. Scripts and AI agents can use a secret only after you approve the request.
 
-A common way to store a secret on macOS is `security add-generic-password`. By default, any program that runs under your account can then read the secret, with no dialog. You can require approval with `-T ""`, but you must type your password, and if you click "Always Allow" one time, the dialog does not appear again.
+A common way to store a secret on macOS is `security add-generic-password`. By default, any program that runs under your account can then read the secret, with no dialog. You can require approval with `-T ""`, but you must type your password, and if you click “Always Allow” one time, the dialog does not appear again.
 
 **askkey** is safer and more convenient:
 
 - Only **askkey** can read your secrets from the keychain.
-- Every read needs your approval. There is no "Always Allow".
+- Every read needs your approval. There is no “Always Allow”.
 - You can approve with Touch ID or your Apple Watch. Your login password also works.
 
 ## Install
