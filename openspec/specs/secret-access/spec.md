@@ -28,16 +28,16 @@ askkey SHALL check every secret name, option, and program before it shows a dial
 The dialog SHALL show, in this order: the operation, every secret name, and for `run` the absolute program path and then the arguments. Only arguments are shortened, with a mark that says so. Bytes outside printable ASCII, and each space that follows a space, MUST be escaped. The program path MUST be resolved to its physical path, including every symbolic link, before the dialog and before `askkey run` starts the program.
 
 #### Scenario: Exec dialog
-- **WHEN** the user runs `askkey run --env GH_TOKEN=github-token -- gh pr create`
-- **THEN** the dialog names `github-token`, then the absolute path of `gh`, then `pr create`
+- **WHEN** the user runs `askkey run --env GITHUB_TOKEN -- gh pr create`
+- **THEN** the dialog names `GITHUB_TOKEN`, then the absolute path of `gh`, then `pr create`
 
 #### Scenario: Layout
 - **WHEN** any approval dialog appears
 - **THEN** each secret name stands on its own line, and the period that the system adds follows a fixed sentence, not a name or an argument
 
 #### Scenario: Get dialog
-- **WHEN** the user runs `askkey get github-token`
-- **THEN** the dialog names `github-token` and says that the calling program receives the value
+- **WHEN** the user runs `askkey get GITHUB_TOKEN`
+- **THEN** the dialog names `GITHUB_TOKEN` and says that the calling program receives the value
 
 #### Scenario: Set dialog when the value is replaced
 - **WHEN** the user sets a value for a secret name that exists
@@ -82,22 +82,30 @@ The app SHALL have its own icon, which the system shows in the approval dialog a
 - **THEN** standard output contains the value with no added newline
 
 ### Requirement: Run gives secrets to a child program
-`askkey run` SHALL accept one or more `--env VAR=NAME` options and a command. After approval, it SHALL run the program at the path that the dialog showed, with the variables set. The exit status and standard streams MUST be those of the program. askkey MUST NOT print the values.
+`askkey run` SHALL accept one or more `--env NAME` options and a command. Each `NAME` is both the secret name and the variable name. After approval, it SHALL run the program at the path that the dialog showed, with the variables set. The exit status and standard streams MUST be those of the program. askkey MUST NOT print the values.
 
 #### Scenario: Approved
-- **WHEN** the user approves
-- **THEN** the program runs with the variables set, and askkey adds no output
+- **WHEN** the user runs `askkey run --env GITHUB_TOKEN -- gh pr status` and approves
+- **THEN** the program runs with `GITHUB_TOKEN` set, and askkey adds no output
 
 #### Scenario: Program not found
 - **WHEN** the command does not resolve to an executable
 - **THEN** askkey fails with status 64 without a dialog
 
 ### Requirement: Variable names are restricted
-`VAR` in `--env VAR=NAME` MUST match `[A-Za-z_][A-Za-z0-9_]*`, MUST NOT start with `DYLD_`, and MUST NOT be given twice.
+The `NAME` in `--env NAME` MUST be a valid secret name. It MUST NOT start with `DYLD_`. A name that is given more than once names one secret and appears once in the approval dialog.
 
 #### Scenario: Loader variable as VAR
-- **WHEN** a caller runs `askkey run --env DYLD_INSERT_LIBRARIES=notes -- gh`
+- **WHEN** a caller runs `askkey run --env DYLD_INSERT_LIBRARIES -- gh`
 - **THEN** askkey fails with status 64 without a dialog
+
+#### Scenario: Name that is not an environment variable name
+- **WHEN** a caller runs `askkey run --env github-token -- gh`
+- **THEN** askkey fails with status 64 without a dialog
+
+#### Scenario: Same name twice
+- **WHEN** a caller runs `askkey run --env GITHUB_TOKEN --env GITHUB_TOKEN -- gh`
+- **THEN** the dialog names `GITHUB_TOKEN` once, and the program receives one variable
 
 ### Requirement: Dynamic loader variables are removed
 The environment that `askkey run` gives to the program MUST NOT contain any variable that starts with `DYLD_`.
@@ -150,8 +158,8 @@ Development and prototype builds MUST NOT be signed with the access group of the
 For a value that the window shows or copies, the dialog SHALL name the secret on its own line and SHALL say that the value appears in the askkey window or on the clipboard.
 
 #### Scenario: Show or copy
-- **WHEN** the user asks the window to show or copy `github-token`
-- **THEN** the dialog names `github-token` and says that the value appears in the askkey window or on the clipboard
+- **WHEN** the user asks the window to show or copy `GITHUB_TOKEN`
+- **THEN** the dialog names `GITHUB_TOKEN` and says that the value appears in the askkey window or on the clipboard
 
 #### Scenario: Layout
 - **WHEN** a window approval dialog appears

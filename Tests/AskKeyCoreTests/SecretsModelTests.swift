@@ -115,7 +115,21 @@ private func selected(_ model: SecretsModel, _ name: SecretName) {
 
     #expect(keychain.names.isEmpty)
     #expect(keychain.values.isEmpty)
-    #expect(subject.message == "A name has 1 to 128 ASCII letters, digits, '.', '_', '/', or '-', and does not start with '-'.")
+    #expect(
+        subject.message
+            == "A name has 1 to 128 characters: an ASCII letter or '_' first, then ASCII letters, digits, or '_'."
+    )
+}
+
+@Test @MainActor func rejectsANameWithASeparator() async throws {
+    let keychain = try keychain(["token"])
+    let subject = model(keychain)
+    subject.load()
+
+    #expect(await subject.add(name: "github-token", value: "secret") == false)
+
+    #expect(subject.secrets.map(\.name.description) == ["token"])
+    #expect(keychain.values[try SecretName("token")] == value)
 }
 
 @Test @MainActor func rejectsANameThatExists() async throws {
@@ -219,10 +233,10 @@ private func selected(_ model: SecretsModel, _ name: SecretName) {
     let startOfToday = calendar.startOfDay(for: now)
     let startOfYesterday = try #require(calendar.date(byAdding: .day, value: -1, to: startOfToday))
     let startOfWeek = try #require(calendar.dateInterval(of: .weekOfYear, for: now)?.start)
-    let keychain = try keychain(["today", "yesterday", "this-week", "earlier"])
+    let keychain = try keychain(["today", "yesterday", "this_week", "earlier"])
     try dated(keychain, "today", modified: startOfToday.addingTimeInterval(60))
     try dated(keychain, "yesterday", modified: startOfYesterday.addingTimeInterval(60))
-    try dated(keychain, "this-week", modified: startOfWeek.addingTimeInterval(60))
+    try dated(keychain, "this_week", modified: startOfWeek.addingTimeInterval(60))
     try dated(keychain, "earlier", modified: calendar.date(byAdding: .day, value: -30, to: now))
     let subject = model(keychain, now: { now })
     subject.load()
@@ -396,18 +410,18 @@ private func selected(_ model: SecretsModel, _ name: SecretName) {
 }
 
 @Test @MainActor func doesNotShowAValueUnderAnotherName() async throws {
-    let keychain = try keychain(["a-secret", "b-secret"])
-    keychain.values[try SecretName("a-secret")] = Data("VALUE-A".utf8)
+    let keychain = try keychain(["a_secret", "b_secret"])
+    keychain.values[try SecretName("a_secret")] = Data("VALUE-A".utf8)
     let approver = GatedApprover()
     let subject = model(keychain, approver: approver)
     subject.load()
-    selected(subject, try SecretName("a-secret"))
+    selected(subject, try SecretName("a_secret"))
 
     let showing = Task { await subject.show() }
     while !approver.hasEntered {
         await Task.yield()
     }
-    selected(subject, try SecretName("b-secret"))
+    selected(subject, try SecretName("b_secret"))
     approver.proceed.signal()
     await showing.value
 

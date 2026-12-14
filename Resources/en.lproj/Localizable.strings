@@ -88,7 +88,7 @@
 "there are no secrets to export" = "there are no secrets to export";
 "'%@' already exists. Choose another name" = "'%@' already exists. Choose another name";
 "'%@' can no longer be read" = "'%@' can no longer be read";
-"a name has 1 to %lld ASCII letters, digits, '.', '_', '/', or '-', and does not start with '-'" = "a name has 1 to %lld ASCII letters, digits, '.', '_', '/', or '-', and does not start with '-'";
+"a name has 1 to %lld characters: an ASCII letter or '_' first, then ASCII letters, digits, or '_'" = "a name has 1 to %lld characters: an ASCII letter or '_' first, then ASCII letters, digits, or '_'";
 "this build is not signed with a keychain access group" = "this build is not signed with a keychain access group";
 "cannot read the secret index" = "cannot read the secret index";
 "cannot update the index entry" = "cannot update the index entry";
@@ -113,12 +113,9 @@
 "approval failed: %@" = "approval failed: %@";
 "the request was not approved" = "the request was not approved";
 "approval is not possible: %@" = "approval is not possible: %@";
-"give at least one --env VAR=NAME" = "give at least one --env VAR=NAME";
+"give at least one --env NAME" = "give at least one --env NAME";
 "give a command after '--'" = "give a command after '--'";
-"%@ is given twice" = "%@ is given twice";
 "'%@' cannot be put in an environment variable" = "'%@' cannot be put in an environment variable";
-"--env needs the form VAR=NAME" = "--env needs the form VAR=NAME";
-"VAR in --env must match [A-Za-z_][A-Za-z0-9_]*" = "VAR in --env must match [A-Za-z_][A-Za-z0-9_]*";
 "DYLD_ variables are not allowed" = "DYLD_ variables are not allowed";
 "'%@' is not an executable program" = "'%@' is not an executable program";
 "cannot resolve '%@'" = "cannot resolve '%@'";

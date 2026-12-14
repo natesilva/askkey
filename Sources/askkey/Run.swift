@@ -6,14 +6,14 @@ struct Run: ParsableCommand {
     static let configuration = CommandConfiguration(
         abstract: "Run a program with secrets in its environment after you approve.",
         discussion: """
-            Example: askkey run --env GH_TOKEN=github-token -- gh pr create
+            Example: askkey run --env GITHUB_TOKEN -- gh pr create
 
             Other processes of your user can possibly read the environment of the \
             program while it runs.
             """
     )
 
-    @Option(help: ArgumentHelp("Set VAR to the secret NAME. Repeatable.", valueName: "VAR=NAME"))
+    @Option(help: ArgumentHelp("Set the environment variable NAME to the secret with the same name. Repeatable.", valueName: "NAME"))
     var env: [String] = []
 
     @Argument(parsing: .postTerminator, help: "The command to run, after '--'.")

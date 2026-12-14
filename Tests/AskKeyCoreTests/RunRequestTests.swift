@@ -5,7 +5,7 @@ import Testing
 @testable import askkey
 
 private func request(
-    env: [String] = ["TOKEN=token"], command: [String] = ["ls"],
+    env: [String] = ["TOKEN"], command: [String] = ["ls"],
     searchPath: String = "/usr/bin:/bin", directory: String = "/"
 ) throws -> RunRequest {
     try RunRequest(env: env, command: command, searchPath: searchPath, directory: directory)
@@ -26,8 +26,7 @@ func rejectsWhatIsNotAnExecutableProgram(_ command: [String]) {
 }
 
 @Test(arguments: [
-    [], ["TOKEN"], ["=token"], ["1A=token"], ["A-B=token"], ["A=bad name"], ["A=token=x"],
-    ["DYLD_INSERT_LIBRARIES=token"], ["A=token", "A=other"],
+    [], ["1A"], ["A-B"], ["A B"], ["A/B"], [".hidden"], ["A=token"], ["DYLD_INSERT_LIBRARIES"],
 ])
 func rejectsBadVariables(_ env: [String]) {
     #expect {
@@ -38,25 +37,25 @@ func rejectsBadVariables(_ env: [String]) {
 }
 
 @Test func namesEachSecretOnce() throws {
-    let access = try request(env: ["A=token", "B=token", "C=other"]).access
+    let access = try request(env: ["TOKEN", "TOKEN", "OTHER"]).access
 
-    #expect(access.names.map(\.description) == ["token", "other"])
+    #expect(access.names.map(\.description) == ["TOKEN", "OTHER"])
 }
 
 @Test func removesInheritedLoaderVariablesAndSetsSecrets() throws {
-    let environment = try request().environment(
+    let environment = try request(env: ["TOKEN", "TOKEN"]).environment(
         from: ["DYLD_INSERT_LIBRARIES": "/tmp/evil.dylib", "DYLD_X": "1", "TOKEN": "old", "HOME": "/h"],
-        values: [SecretName("token"): Data("new".utf8)])
+        values: [SecretName("TOKEN"): Data("new".utf8)])
 
     #expect(Set(environment.map { String(decoding: $0, as: UTF8.self) }) == ["TOKEN=new", "HOME=/h"])
+    #expect(environment.filter { $0.starts(with: Data("TOKEN=".utf8)) }.count == 1)
 }
 
 @Test func rejectsAValueWithANullByte() throws {
     #expect(throws: AskKeyError.self) {
-        try request().environment(from: [:], values: [SecretName("token"): Data([0x61, 0])])
+        try request().environment(from: [:], values: [SecretName("TOKEN"): Data([0x61, 0])])
     }
 }
-
 
 @Test func preservesAnEmptyArgument() throws {
     let request = try request(command: ["echo", ""])
@@ -89,7 +88,6 @@ func rejectsBadVariables(_ env: [String]) {
     #expect(String(cString: empty).isEmpty)
     #expect(String(cString: value) == "value")
 }
-
 
 @Test(arguments: ["/usr/bin/../../bin/ls", "./ls", "../bin/./ls"])
 func resolvesDotComponentsBeforeTheyAreShown(_ command: String) throws {

@@ -18,7 +18,7 @@ Run on the release build (`~/Applications/askkey.app`) on 2026-12-08, macOS 27.2
 
 | # | Finding | Check | Result |
 |---|---|---|---|
-| 1 | `exec --env` could set `DYLD_*` | `askkey exec --env DYLD_INSERT_LIBRARIES=NAME -- /bin/ls` gives status 64 without a dialog | pass |
+| 1 | `run --env` could set `DYLD_*` | `askkey run --env DYLD_INSERT_LIBRARIES -- /bin/ls` gives status 64 without a dialog | pass |
 | 2 | A value given through `exec` is readable by processes of the same user | limit is stated in the README, and the skill does not call `exec` safe | accepted limit |
 | 3 | The caller controls what the `exec` program does | limit is stated in the README; the design guarantee does not claim otherwise | accepted limit |
 | 4 | `.userPresence` accepts Apple Watch | confirmed. Every secret uses it by decision; the README states that the watch shows no details | accepted risk |

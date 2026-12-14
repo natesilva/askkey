@@ -9,18 +9,18 @@ With the `security` command, any process of your user can read a keychain item a
 The development build is installed as `askkey-dev`. The examples use `askkey`.
 
 ```sh
-askkey set github-token                      # type the value twice at a hidden prompt
-printf '%s' 'value' | askkey set api-key     # or give it on standard input
+askkey set GITHUB_TOKEN                      # type the value twice at a hidden prompt
+printf '%s' 'value' | askkey set API_KEY     # or give it on standard input
 askkey list                                  # names, no dialog
-askkey get github-token                      # writes the value to standard output
-askkey run --env GH_TOKEN=github-token -- sh -c 'test -n "$GH_TOKEN" && echo set'
-printf '%s' 'new' | askkey set api-key       # replaces the value of api-key after you approve
-askkey remove api-key                        # also: askkey rm api-key, askkey delete api-key
+askkey get GITHUB_TOKEN                      # writes the value to standard output
+askkey run --env GITHUB_TOKEN -- sh -c 'test -n "$GITHUB_TOKEN" && echo set'
+printf '%s' 'new' | askkey set API_KEY       # replaces the value of API_KEY after you approve
+askkey remove API_KEY                        # also: askkey rm API_KEY, askkey delete API_KEY
 ```
 
-`run` runs a program with secrets in its environment, so that a value does not appear in your terminal or in the transcript of an AI agent. Repeat `--env` to give several secrets. One dialog covers all of them.
+`run` runs a program with secrets in its environment, so that a value does not appear in your terminal or in the transcript of an AI agent. The secret name is also the variable name. Repeat `--env` to give several secrets. One dialog covers all of them.
 
-A name has 1 to 128 ASCII letters, digits, `.`, `_`, `/`, or `-`, and does not start with `-`.
+A name has 1 to 128 characters: an ASCII letter or `_` first, then ASCII letters, digits, or `_`.
 
 If you like a shorter command, add `alias ak=askkey` to your shell configuration.
 

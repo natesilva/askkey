@@ -381,7 +381,7 @@ final class CountingApprover: Approver, @unchecked Sendable {
 }
 
 @Test func exportHandlesAStoreThatExceedsTheOldNameListLimit() throws {
-    let long = (0..<8).map { "\($0)" + String(repeating: "n", count: 120) }
+    let long = (0..<8).map { "n\($0)" + String(repeating: "n", count: 119) }
     let result = try exported(long)
 
     #expect(result.payload?.records.count == 8)
@@ -443,7 +443,7 @@ private func record(_ raw: String, _ value: String) throws -> SecretExportPayloa
 }
 
 @Test func importTrimsABigReplaceListWithACount() throws {
-    let raw = (0..<8).map { "\($0)" + String(repeating: "n", count: 120) }
+    let raw = (0..<8).map { "n\($0)" + String(repeating: "n", count: 119) }
     let keychain = FakeKeychain()
     for name in raw {
         try dated(keychain, name, value: "old", created: nil, modified: nil)

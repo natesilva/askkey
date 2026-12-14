@@ -16,7 +16,7 @@ approves a dialog that names it. You cannot approve it for them.
 3. Prefer `run` to `get`:
 
    ```sh
-   askkey run --env GH_TOKEN=github-token -- gh pr create
+   askkey run --env GITHUB_TOKEN -- gh pr create
    ```
 
    Repeat `--env` for more secrets. One dialog covers them all, so use one command

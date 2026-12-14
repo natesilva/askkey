@@ -8,7 +8,7 @@ private func names(_ raw: [String]) throws -> [SecretName] {
 }
 
 private func reason(_ arguments: [String], program: String = "/opt/bin/gh") throws -> String {
-    try Access.run(try names(["github-token"]), program: program, arguments: arguments).reason()
+    try Access.run(try names(["GITHUB_TOKEN"]), program: program, arguments: arguments).reason()
 }
 
 @Test func runReasonNamesSecretsThenProgramThenArguments() throws {
@@ -65,8 +65,8 @@ func exportReasonForOneSecretStatesTheFile(_ file: String, _ shown: String) thro
 }
 
 @Test func restoreReasonTrimsTheReplacedListUnderTheDialogLimit() throws {
-    let replaced = try names((0..<8).map { "\($0)" + String(repeating: "n", count: 120) })
-    let others = try names(["extra-one", "extra-two"])
+    let replaced = try names((0..<8).map { "n\($0)" + String(repeating: "n", count: 119) })
+    let others = try names(["extra_one", "extra_two"])
     let access = Access.restore(others + replaced, replaces: replaced, file: "secrets.aea")
     let text = try access.reason()
 
@@ -110,12 +110,12 @@ func escapesArguments(_ argument: String, _ expected: String) throws {
     let text = try reason([String(repeating: "x", count: 2000)])
 
     #expect(text.count <= Access.reasonLimit)
-    #expect(text.hasPrefix("run a program with this secret:\n\ngithub-token\n\nProgram: /opt/bin/gh\nArguments: xxx"))
+    #expect(text.hasPrefix("run a program with this secret:\n\nGITHUB_TOKEN\n\nProgram: /opt/bin/gh\nArguments: xxx"))
     #expect(text.hasSuffix(" more characters not shown]\n\nThe program receives the value"))
 }
 
 @Test func rejectsNamesThatDoNotFit() throws {
-    let many = try names((0..<5).map { "\($0)" + String(repeating: "n", count: 120) })
+    let many = try names((0..<5).map { "n\($0)" + String(repeating: "n", count: 119) })
 
     #expect(throws: AskKeyError.self) {
         try Access.run(many, program: "/bin/ls", arguments: []).reason()

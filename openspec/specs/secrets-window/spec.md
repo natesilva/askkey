@@ -55,7 +55,11 @@ The window SHALL offer a form with a name and a value. The value field SHALL hid
 - **THEN** the window stores the secret and lists the name, and no approval dialog appears
 
 #### Scenario: Invalid name
-- **WHEN** the user saves a name that is empty, starts with `-`, or contains a character outside ASCII letters, digits, `.`, `_`, `/`, and `-`
+- **WHEN** the user saves a name that is empty, starts with a digit, or contains a character outside ASCII letters, digits, and `_`
+- **THEN** the window says why the name is invalid, and stores nothing
+
+#### Scenario: Name with a separator
+- **WHEN** the user saves a name that contains `.`, `/`, or `-`
 - **THEN** the window says why the name is invalid, and stores nothing
 
 #### Scenario: Name exists

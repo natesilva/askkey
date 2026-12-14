@@ -29,6 +29,7 @@ private func document() throws -> String {
     "A credential with line breaks, such as a private key, does not fit",
     "A status without an `askkey:` message therefore comes from the program",
     "| 77 | the user did not approve | stop and ask the user, do not retry |",
+    "askkey run --env GITHUB_TOKEN -- gh pr create",
 ])
 func skillContains(_ instruction: String) throws {
     let text = try document().split(whereSeparator: \.isWhitespace).joined(separator: " ")
