@@ -30,10 +30,20 @@ private func document() throws -> String {
     "A status without an `askkey:` message therefore comes from the program",
     "| 77 | the user did not approve | stop and ask the user, do not retry |",
     "askkey run --env GITHUB_TOKEN -- gh pr create",
+    "`run` sets an environment variable that has the same name as the secret",
+    "Use single quotes",
 ])
 func skillContains(_ instruction: String) throws {
     let text = try document().split(whereSeparator: \.isWhitespace).joined(separator: " ")
     #expect(text.contains(instruction))
+}
+
+@Test func skillExamplesUseValidSecretNames() throws {
+    let names = try document().matches(of: /(?:--env|askkey (?:get|remove)) +([A-Za-z0-9_.\/-]*[A-Za-z0-9_])/)
+    #expect(!names.isEmpty)
+    for name in names {
+        #expect(throws: Never.self) { try SecretName(String(name.1)) }
+    }
 }
 
 // The test host is not an app bundle. The missing document error shows that --skill got no further than reading it.
