@@ -7,7 +7,7 @@ cd ${0:A:h:h}
 
 # A running app writes its window frame again when it quits, which would undo
 # the removal below.
-if pgrep -qf '/askkey(-dev)?\.app/Contents/MacOS/askkey$'; then
+if pgrep -qf '/askkey(-dev)?\.app/Contents/MacOS/askkey-app$'; then
   echo "askkey is running. Quit it, then run reset again." >&2
   exit 1
 fi

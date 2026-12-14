@@ -8,11 +8,11 @@ private func names(_ raw: [String]) throws -> [SecretName] {
 }
 
 private func reason(_ arguments: [String], program: String = "/opt/bin/gh") throws -> String {
-    try Access.run(try names(["GITHUB_TOKEN"]), program: program, arguments: arguments).reason()
+    try Access.run(try names(["GITHUB_TOKEN"]), program: program, target: nil, arguments: arguments).reason()
 }
 
 @Test func runReasonNamesSecretsThenProgramThenArguments() throws {
-    let access = Access.run(try names(["a", "b"]), program: "/opt/bin/gh", arguments: ["pr", "create"])
+    let access = Access.run(try names(["a", "b"]), program: "/opt/bin/gh", target: nil, arguments: ["pr", "create"])
 
     #expect(try access.reason() == 
             "run a program with these secrets:\n\na\nb\n\nProgram: /opt/bin/gh\nArguments: pr create\n\nThe program receives the values")
@@ -106,6 +106,22 @@ func escapesArguments(_ argument: String, _ expected: String) throws {
     #expect(try reason([], program: "/tmp/g\u{200b}h") .contains("Program: /tmp/g\\xe2\\x80\\x8bh\n\n"))
 }
 
+@Test func escapesALinkAndItsTargetSeparately() throws {
+    let text = try Access.run(
+        try names(["a"]), program: "/tmp/tool", target: "/usr/bin/ls", arguments: []
+    ).reason()
+
+    #expect(text.contains("Program: /tmp/tool -> /usr/bin/ls\n\n"))
+}
+
+@Test func anArrowInTheProgramPathCannotImitateALink() throws {
+    let text = try Access.run(
+        try names(["a"]), program: "/tmp/x -> ", target: "/usr/bin/ls", arguments: []
+    ).reason()
+
+    #expect(text.contains("Program: \"/tmp/x -> \" -> /usr/bin/ls\n\n"))
+}
+
 @Test func shortensOnlyArgumentsAndSaysSo() throws {
     let text = try reason([String(repeating: "x", count: 2000)])
 
@@ -118,14 +134,14 @@ func escapesArguments(_ argument: String, _ expected: String) throws {
     let many = try names((0..<5).map { "n\($0)" + String(repeating: "n", count: 119) })
 
     #expect(throws: AskKeyError.self) {
-        try Access.run(many, program: "/bin/ls", arguments: []).reason()
+        try Access.run(many, program: "/bin/ls", target: nil, arguments: []).reason()
     }
 }
 
 @Test(arguments: [
     (LAError.Code.userCancel, AskKeyError.Status.refused),
     (.userFallback, .refused),
-    (.authenticationFailed, .refused),
+    (.authenticationFailed, .other),
     (.notInteractive, .approvalNotPossible),
     (.biometryNotAvailable, .approvalNotPossible),
     (.biometryLockout, .approvalNotPossible),
@@ -137,7 +153,7 @@ func mapsApprovalFailures(_ code: LAError.Code, _ expected: AskKeyError.Status) 
 }
 
 @Test func escapesEverySpaceAfterTheFirst() throws {
-    let access = Access.run([try SecretName("a")], program: "/bin/ls", arguments: ["x   y"])
+    let access = Access.run([try SecretName("a")], program: "/bin/ls", target: nil, arguments: ["x   y"])
 
     #expect(try access.reason().contains("\"x \\x20\\x20y\"\n\n"))
 }

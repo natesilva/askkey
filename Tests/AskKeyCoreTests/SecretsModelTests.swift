@@ -12,9 +12,7 @@ private func model(
     approver: any Approver = FakeApprover(),
     accessControl: (@Sendable () throws -> SecAccessControl)? = nil,
     pasteboard: @escaping (String) -> Void = { _ in },
-    showTimeout: Duration = .seconds(30),
-    defaults: UserDefaults = MemoryDefaults(),
-    now: @escaping () -> Date = Date.init
+    showTimeout: Duration = .seconds(30)
 ) -> SecretsModel {
     let store =
         if let accessControl {
@@ -22,13 +20,7 @@ private func model(
         } else {
             SecretStore(keychain: keychain, approver: approver)
         }
-    return SecretsModel(store: store, pasteboard: pasteboard, showTimeout: showTimeout, defaults: defaults, now: now)
-}
-
-private func dated(_ keychain: FakeKeychain, _ raw: String, created: Date? = nil, modified: Date? = nil) throws {
-    let name = try SecretName(raw)
-    if let created { keychain.created[name] = created }
-    if let modified { keychain.modified[name] = modified }
+    return SecretsModel(store: store, pasteboard: pasteboard, showTimeout: showTimeout)
 }
 
 private let value = Data("secret".utf8)
@@ -61,19 +53,19 @@ private func selected(_ model: SecretsModel, _ name: SecretName) {
 @Test @MainActor func showsOnlyTheNamesThatContainTheQuery() throws {
     let subject = model(try keychain(["alpha", "Beta", "gamma"]))
     subject.load()
-    #expect(subject.groups.flatMap { $0.secrets.map(\.name.description) } == ["Beta", "alpha", "gamma"])
+    #expect(subject.visibleSecrets.map(\.name.description) == ["Beta", "alpha", "gamma"])
 
     subject.query = "BETA"
-    #expect(subject.groups.flatMap { $0.secrets.map(\.name.description) } == ["Beta"])
+    #expect(subject.visibleSecrets.map(\.name.description) == ["Beta"])
 
     subject.query = "a"
-    #expect(subject.groups.flatMap { $0.secrets.map(\.name.description) } == ["Beta", "alpha", "gamma"])
+    #expect(subject.visibleSecrets.map(\.name.description) == ["Beta", "alpha", "gamma"])
 
     subject.query = "zzz"
-    #expect(subject.groups.allSatisfy { $0.secrets.isEmpty })
+    #expect(subject.visibleSecrets.isEmpty)
 
     subject.query = ""
-    #expect(subject.groups.flatMap { $0.secrets.map(\.name.description) } == ["Beta", "alpha", "gamma"])
+    #expect(subject.visibleSecrets.map(\.name.description) == ["Beta", "alpha", "gamma"])
 }
 
 @Test @MainActor func refreshesTheListAfterEachAction() async throws {
@@ -197,129 +189,6 @@ private func selected(_ model: SecretsModel, _ name: SecretName) {
     await subject.show()
 
     #expect(subject.message == "There was no answer within the time limit.")
-}
-
-// MARK: - Sort and groups
-
-@Test @MainActor func sortsByNameInBothDirections() throws {
-    let subject = model(try keychain(["b", "a", "c"]))
-    subject.load()
-    #expect(subject.groups.map { $0.secrets.map(\.name.description) } == [["a", "b", "c"]])
-
-    subject.setSort(.init(field: .name, ascending: false))
-
-    #expect(subject.groups.map { $0.secrets.map(\.name.description) } == [["c", "b", "a"]])
-}
-
-@Test @MainActor func sortsByDateInBothDirections() throws {
-    let keychain = try keychain(["a", "b", "c"])
-    try dated(keychain, "a", modified: Date(timeIntervalSince1970: 100))
-    try dated(keychain, "b", modified: Date(timeIntervalSince1970: 300))
-    try dated(keychain, "c", modified: Date(timeIntervalSince1970: 200))
-    let subject = model(keychain)
-    subject.load()
-
-    subject.setSort(.init(field: .modified, ascending: false))
-    #expect(subject.groups.flatMap { $0.secrets.map(\.name.description) } == ["b", "c", "a"])
-
-    subject.setSort(.init(field: .modified, ascending: true))
-    #expect(subject.groups.flatMap { $0.secrets.map(\.name.description) } == ["a", "c", "b"])
-}
-
-@Test @MainActor func groupsByTimeWhenSortedByDate() throws {
-    var calendar = Calendar.current
-    calendar.firstWeekday = 1
-    let now = try #require(calendar.date(from: DateComponents(year: 2026, month: 12, day: 9, hour: 12)))
-    let startOfToday = calendar.startOfDay(for: now)
-    let startOfYesterday = try #require(calendar.date(byAdding: .day, value: -1, to: startOfToday))
-    let startOfWeek = try #require(calendar.dateInterval(of: .weekOfYear, for: now)?.start)
-    let keychain = try keychain(["today", "yesterday", "this_week", "earlier"])
-    try dated(keychain, "today", modified: startOfToday.addingTimeInterval(60))
-    try dated(keychain, "yesterday", modified: startOfYesterday.addingTimeInterval(60))
-    try dated(keychain, "this_week", modified: startOfWeek.addingTimeInterval(60))
-    try dated(keychain, "earlier", modified: calendar.date(byAdding: .day, value: -30, to: now))
-    let subject = model(keychain, now: { now })
-    subject.load()
-
-    subject.setSort(.init(field: .modified, ascending: false))
-    #expect(subject.groups.map(\.title) == [.today, .yesterday, .thisWeek, .earlier])
-    #expect(subject.groups[0].secrets.map(\.name.description) == ["today"])
-
-    subject.setSort(.init(field: .modified, ascending: true))
-    #expect(subject.groups.map(\.title) == [.earlier, .thisWeek, .yesterday, .today])
-}
-
-@Test @MainActor func movesSecretsToTheRightHeadingWhenTheDayChanges() throws {
-    let calendar = Calendar.current
-    let firstDay = try #require(calendar.date(from: DateComponents(year: 2026, month: 12, day: 9, hour: 12)))
-    let clock = Clock(firstDay)
-    let keychain = try keychain(["token"])
-    try dated(keychain, "token", modified: firstDay)
-    let subject = model(keychain, now: { clock.date })
-    subject.load()
-    subject.setSort(.init(field: .modified, ascending: false))
-    #expect(subject.groups.map(\.title) == [.today])
-
-    clock.date = try #require(calendar.date(byAdding: .day, value: 10, to: firstDay))
-    subject.load()
-
-    #expect(subject.groups.map(\.title) == [.earlier])
-}
-
-@Test @MainActor func hasNoHeadingsWhenSortedByName() throws {
-    let keychain = try keychain(["a", "b"])
-    try dated(keychain, "a", modified: Date(timeIntervalSince1970: 100))
-    let subject = model(keychain)
-    subject.load()
-
-    #expect(subject.groups.count == 1)
-    #expect(subject.groups[0].title == nil)
-}
-
-@Test @MainActor func putsSecretsWithoutTheDateLastInBothDirections() throws {
-    let keychain = try keychain(["dated", "undated"])
-    try dated(keychain, "dated", created: Date(timeIntervalSince1970: 100))
-    let subject = model(keychain)
-    subject.load()
-
-    subject.setSort(.init(field: .created, ascending: false))
-    #expect(subject.groups.flatMap { $0.secrets.map(\.name.description) } == ["dated", "undated"])
-    #expect(subject.groups.last?.title == nil)
-
-    subject.setSort(.init(field: .created, ascending: true))
-    #expect(subject.groups.flatMap { $0.secrets.map(\.name.description) } == ["dated", "undated"])
-}
-
-@Test @MainActor func offersOnlyTheFieldsThatHaveDates() throws {
-    let keychain = try keychain(["token"])
-    let subject = model(keychain)
-    subject.load()
-    #expect(subject.availableFields == [.name])
-
-    try dated(keychain, "token", modified: Date(timeIntervalSince1970: 100))
-    subject.load()
-
-    #expect(subject.availableFields == [.name, .modified])
-}
-
-@Test @MainActor func remembersTheSortBetweenLaunches() throws {
-    let defaults = MemoryDefaults()
-    let keychain = try keychain(["token"])
-    let first = model(keychain, defaults: defaults)
-    first.setSort(.init(field: .modified, ascending: false))
-
-    let second = model(keychain, defaults: defaults)
-
-    #expect(second.sort == .init(field: .modified, ascending: false))
-}
-
-@Test @MainActor func fallsBackToNameForAnUnknownStoredSort() throws {
-    let defaults = MemoryDefaults()
-    defaults.set("lastUsed", forKey: "sortField")
-
-    let subject = model(FakeKeychain(), defaults: defaults)
-
-    #expect(subject.sort == .default)
 }
 
 // MARK: - Changes outside the window
@@ -620,24 +489,6 @@ private func selected(_ model: SecretsModel, _ name: SecretName) {
 
 private final class Box {
     var text: String?
-}
-
-private final class Clock {
-    var date: Date
-
-    init(_ date: Date) {
-        self.date = date
-    }
-}
-
-private final class MemoryDefaults: UserDefaults {
-    private var storage: [String: Any] = [:]
-
-    override func object(forKey key: String) -> Any? { storage[key] }
-
-    override func set(_ value: Any?, forKey key: String) { storage[key] = value }
-
-    override func string(forKey key: String) -> String? { storage[key] as? String }
 }
 
 private final class GatedApprover: Approver, @unchecked Sendable {

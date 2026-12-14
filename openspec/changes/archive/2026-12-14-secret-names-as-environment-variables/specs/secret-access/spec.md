@@ -3,7 +3,7 @@
 ## MODIFIED Requirements
 
 ### Requirement: Run gives secrets to a child program
-`askkey run` SHALL accept one or more `--env NAME` options and a command. Each `NAME` is both the secret name and the variable name. After approval, it SHALL run the program at the path that the dialog showed, with the variables set. The exit status and standard streams MUST be those of the program. askkey MUST NOT print the values.
+`askkey run` SHALL accept one or more `--env NAME` options and a command. Each `NAME` is both the secret name and the variable name. After approval, it SHALL run the absolute path as found, with the variables set. The exit status and standard streams MUST be those of the program. askkey MUST NOT print the values.
 
 #### Scenario: Approved
 - **WHEN** the user runs `askkey run --env GITHUB_TOKEN -- gh pr status` and approves
@@ -29,7 +29,7 @@ The `NAME` in `--env NAME` MUST be a valid secret name. It MUST NOT start with `
 - **THEN** the dialog names `GITHUB_TOKEN` once, and the program receives one variable
 
 ### Requirement: The dialog describes the access
-The dialog SHALL show, in this order: the operation, every secret name, and for `run` the absolute program path and then the arguments. Only arguments are shortened, with a mark that says so. Bytes outside printable ASCII, and each space that follows a space, MUST be escaped. The program path MUST be resolved to its physical path, including every symbolic link, before the dialog and before `askkey run` starts the program.
+The dialog SHALL show, in this order: the operation, every secret name, and for `run` the absolute program path and then the arguments. Only arguments are shortened, with a mark that says so. Bytes outside printable ASCII, and each space that follows a space, MUST be escaped. The dialog SHALL show the absolute path as found, and the physical path with every symbolic link resolved when the two differ. The two paths SHALL be escaped as separate fields. `askkey run` SHALL start the absolute path as found, without link resolution, so that a program that depends on its link, such as a Python virtual environment, works. After approval, askkey SHALL resolve the path again and fail before it starts the program when the physical target changed.
 
 #### Scenario: Exec dialog
 - **WHEN** the user runs `askkey run --env GITHUB_TOKEN -- gh pr create`
@@ -65,11 +65,15 @@ The dialog SHALL show, in this order: the operation, every secret name, and for 
 
 #### Scenario: Path with parent components
 - **WHEN** the command is `/usr/bin/../../bin/ls`
-- **THEN** the dialog shows `/bin/ls`, and askkey runs that path
+- **THEN** the dialog shows `/bin/ls`, and askkey runs the command path
 
 #### Scenario: Path with a symbolic link
 - **WHEN** the command is a symbolic link to `/bin/ls`
-- **THEN** the dialog shows `/bin/ls`, and askkey runs that path
+- **THEN** the dialog shows the link and `/bin/ls`, and askkey runs the link
+
+#### Scenario: Link target changes after approval
+- **WHEN** the physical target of the command path changes after approval
+- **THEN** askkey fails and does not run the program
 
 ### Requirement: The window dialog describes the access
 For a value that the window shows or copies, the dialog SHALL name the secret on its own line and SHALL say that the value appears in the askkey window or on the clipboard.

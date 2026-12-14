@@ -63,7 +63,7 @@ func rejectsBadVariables(_ env: [String]) {
     #expect(request.argumentVector == ["echo", ""])
 }
 
-@Test func resolvesASymlinkToThePhysicalProgram() throws {
+@Test func showsThePhysicalProgramAndStartsTheLink() throws {
     let directory = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
     try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
     defer { try? FileManager.default.removeItem(at: directory) }
@@ -71,7 +71,13 @@ func rejectsBadVariables(_ env: [String]) {
     try FileManager.default.createSymbolicLink(
         at: link, withDestinationURL: URL(filePath: "/bin/ls"))
 
-    #expect(try request(command: [link.path]).program == "/bin/ls")
+    let request = try request(command: [link.path])
+
+    #expect(request.program == "/bin/ls")
+    #expect(request.executable == link.path)
+    let reason = try request.access.reason()
+    #expect(reason.contains(link.path))
+    #expect(reason.contains("/bin/ls"))
 }
 
 @Test func buildsCStringsForEmptyAndNonEmptyArguments() throws {
@@ -91,5 +97,23 @@ func rejectsBadVariables(_ env: [String]) {
 
 @Test(arguments: ["/usr/bin/../../bin/ls", "./ls", "../bin/./ls"])
 func resolvesDotComponentsBeforeTheyAreShown(_ command: String) throws {
-    #expect(try request(command: [command], directory: "/bin").program == "/bin/ls")
+    let request = try request(command: [command], directory: "/bin")
+
+    #expect(request.program == "/bin/ls")
+    #expect(request.executable == "/bin/ls")
+}
+
+@Test func refusesAProgramWhoseLinkChangedAfterApproval() throws {
+    let directory = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+    try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+    defer { try? FileManager.default.removeItem(at: directory) }
+    let link = directory.appending(path: "tool")
+    try FileManager.default.createSymbolicLink(
+        at: link, withDestinationURL: URL(filePath: "/bin/ls"))
+    let request = try request(command: [link.path])
+    try FileManager.default.removeItem(at: link)
+    try FileManager.default.createSymbolicLink(
+        at: link, withDestinationURL: URL(filePath: "/bin/echo"))
+
+    #expect(throws: AskKeyError.self) { try request.validateBeforeRun() }
 }

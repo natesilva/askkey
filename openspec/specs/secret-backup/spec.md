@@ -41,26 +41,26 @@ Lets a user carry every stored secret from one Mac, Mac volume, or user account 
 `askkey export` SHALL require one approval dialog before it writes anything, one that states how many secrets it will export and the file that will hold their values under the passphrase. The dialog MUST NOT depend on naming every secret, so a set of any size exports with the same dialog shape. A refusal or a time limit SHALL end the export without a file.
 
 #### Scenario: Approved export
-- **WHEN** the user runs `askkey export out.dmg` and approves
+- **WHEN** the user runs `askkey export out.aea` and approves
 - **THEN** the dialog states the number of secrets and the file before the file is written
 
 #### Scenario: Refused export
 - **WHEN** the user refuses the export dialog
 - **THEN** askkey fails and does not create the file
 
-### Requirement: The export file allows only its owner
-askkey SHALL create FILE so that only the user who ran the command can read or change it, before any secret bytes reach the file.
+### Requirement: The export file is created for its owner
+askkey SHALL create FILE with mode 0600 and MUST NOT overwrite an existing file. askkey SHALL check FILE before it asks for a passphrase, and SHALL use exclusive creation as the final check when a file appears later. askkey MUST NOT change the access control entries that the folder passes to FILE. A volume without permissions, such as exFAT, ignores the mode. A failed export SHALL remove its incomplete FILE as a convenience; this is not a protection.
 
 #### Scenario: Permissions
-- **WHEN** askkey finishes `askkey export out.dmg`
-- **THEN** `out.dmg` is readable and changeable only by the user who ran the command
+- **WHEN** askkey finishes `askkey export out.aea` on a volume with permissions
+- **THEN** the mode of `out.aea` is 0600
 
 ### Requirement: The export file records dates
-The export file SHALL carry each secret's name, value, creation date, and modification date. askkey SHALL print these dates in the report that ends a successful export.
+The export file SHALL carry each secret's name, value, creation date, and modification date. The report SHALL NOT claim that these dates are restored.
 
-#### Scenario: Dates in the report
-- **WHEN** `askkey export out.dmg` finishes
-- **THEN** the report lists each name with its creation and modification dates
+#### Scenario: Dates in the export
+- **WHEN** `askkey export out.aea` finishes
+- **THEN** the archive holds each name with its creation and modification dates
 
 ### Requirement: The import passphrase comes from a hidden prompt
 `askkey import` SHALL read the passphrase from a hidden prompt once, MUST NOT accept it as an argument, from standard input, or an environment value, and MUST NOT pass it to another process. A passphrase longer than 256 bytes or one that is not UTF-8 SHALL be refused with status 64, and askkey SHALL append `.askkey-backup` to a passphrase of fewer than 20 bytes before it opens the file, as export does. Without a terminal, `askkey import` SHALL fail before any prompt, and a passphrase that does not open the file SHALL store nothing.
@@ -89,7 +89,7 @@ The export file SHALL carry each secret's name, value, creation date, and modifi
 `askkey import` SHALL create each secret with the same protection that `askkey set` uses on the machine it runs on. The import MUST NOT need one dialog per secret: after its one approval, askkey SHALL store every record with no further dialogs. askkey SHALL keep each name's index entry and value item consistent: a name removed or newly added while the approval is open leaves no unlisted value, and such records SHALL be reported for a re-run.
 
 #### Scenario: Restore on a new Mac
-- **WHEN** the user runs `askkey import out.dmg` on a Mac that has none of the exported names and approves the restore dialog
+- **WHEN** the user runs `askkey import out.aea` on a Mac that has none of the exported names and approves the restore dialog
 - **THEN** each secret is stored with new protection and no further dialog appears
 
 #### Scenario: Restore over an existing name
@@ -116,11 +116,11 @@ The export file SHALL carry each secret's name, value, creation date, and modifi
 - **THEN** the dialog lists whole names up to the limit followed by the count of the remaining ones
 
 ### Requirement: Import reports the outcome
-`askkey import` SHALL print, when it finishes, each name restored with the dates from the file, and each name that a failed write left unrestored, with the reason. askkey SHALL exit 0 when the approval was granted and the run completed, 77 when the approval was refused, 65 when it could not open the file, and 64 when validation failed.
+`askkey import` SHALL print, when it finishes, the restored count and each name that a failed write left unrestored, with the reason. askkey SHALL exit 0 when the approval was granted and the run completed, 77 when the approval was refused, 65 when it could not open the file, and 64 when validation failed.
 
 #### Scenario: Report
 - **WHEN** the import restores one name and one write fails for another name
-- **THEN** the report names both outcomes with their dates and reason
+- **THEN** the report gives the restored count, the failed name, and the reason
 
 #### Scenario: Exit statuses
 - **WHEN** the user refuses the restore dialog
@@ -174,16 +174,16 @@ FILE without an extension SHALL get .aea added, and the written name SHALL appea
 - **WHEN** askkey lists no secrets and the user runs `askkey export out.aea`
 - **THEN** askkey fails with status 64 and does not create `out.aea`
 
-### Requirement: The export file appears only when complete
-askkey SHALL hold the file content in memory until every input is collected and approved, SHALL write it to a hidden file beside the destination that only the user can read, and SHALL make the file visible at FILE only when the content is complete. If the write stops early, askkey SHALL remove the hidden file, and the user SHALL find either the complete file or no file. A hidden file that a killed process leaves holds only encrypted data.
-
-#### Scenario: Interrupted write
-- **WHEN** an export stops before the file is complete
-- **THEN** the user finds no usable partial file at FILE
+### Requirement: A failed export leaves no file
+askkey SHALL hold the file content in memory until every input is collected and approved, and SHALL then write it to FILE. If a write fails, askkey SHALL remove FILE. A killed process can leave an incomplete FILE that holds only encrypted data.
 
 #### Scenario: Failed write
-- **WHEN** the archive cannot be written, for example because the disk is full
-- **THEN** askkey fails, removes its hidden file, and leaves no file at FILE
+- **WHEN** a write fails during `askkey export out.aea`
+- **THEN** askkey fails and removes the incomplete `out.aea`
+
+#### Scenario: Existing file
+- **WHEN** a file appears at FILE before askkey creates it
+- **THEN** askkey fails and does not change that file
 
 ### Requirement: Import validates the archive before it stores
 `askkey import FILE` SHALL open FILE as an AEA archive with the passphrase, SHALL validate the format version, every name against the name rules, and every value against the single-line text rule before it stores anything, and SHALL store nothing when the file structure or any record is not valid. askkey SHALL fail with status 64 when the payload is unreadable or of an unknown version.

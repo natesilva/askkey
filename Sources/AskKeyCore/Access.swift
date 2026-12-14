@@ -2,7 +2,7 @@ import Foundation
 
 public enum Access: Sendable {
     case get(SecretName)
-    case run([SecretName], program: String, arguments: [String])
+    case run([SecretName], program: String, target: String?, arguments: [String])
     case replace(SecretName)
     case delete(SecretName)
     case show(SecretName)
@@ -15,7 +15,7 @@ public enum Access: Sendable {
     var names: [SecretName] {
         switch self {
         case .get(let name), .replace(let name), .delete(let name), .show(let name): [name]
-        case .run(let names, _, _), .export(let names, _), .restore(let names, _, _): names
+        case .run(let names, _, _, _), .export(let names, _), .restore(let names, _, _): names
         }
     }
 
@@ -40,9 +40,10 @@ public enum Access: Sendable {
                 text(
                     "dialog.show",
                     "show this secret:\n\n\(name.description)\n\nThe value appears in the askkey window or on the clipboard"))
-        case .run(let names, let program, let arguments):
+        case .run(let names, let program, let target, let arguments):
             let list = names.map(\.description).joined(separator: "\n")
             let path = Self.shown(program)
+                + (target.map { " -> " + Self.shown($0) } ?? "")
             let one = names.count == 1
             let head =
                 one

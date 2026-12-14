@@ -27,9 +27,10 @@ struct Run: ParsableCommand {
             searchPath: inherited["PATH"] ?? "/usr/bin:/bin",
             directory: FileManager.default.currentDirectoryPath)
         let values = try openStore().release(request.access)
+        try request.validateBeforeRun()
         let environment = try request.environment(from: inherited, values: values)
         try replaceProcess(
-            program: request.program,
+            program: request.executable,
             arguments: request.argumentVector.map { Data($0.utf8) },
             environment: environment)
     }

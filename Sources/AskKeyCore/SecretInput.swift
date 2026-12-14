@@ -25,7 +25,8 @@ public enum SecretInput {
         guard isTerminal() else {
             throw askkeyTerminal()
         }
-        let first = try checked(try read(String(localized: "New export passphrase: ", bundle: .app)))
+        let first = try read(String(localized: "New export passphrase: ", bundle: .app))
+        _ = try EncryptedArchive.newArchivePassword(first)
         guard try read(Self.again) == first else {
             throw AskKeyError(.invalidInput, localized: "the passphrases do not match. Nothing was written")
         }
@@ -43,32 +44,13 @@ public enum SecretInput {
         guard isTerminal() else {
             throw askkeyTerminal()
         }
-        return try utf8(try read(String(localized: "Passphrase for the export file: ", bundle: .app)))
+        let passphrase = try read(String(localized: "Passphrase for the export file: ", bundle: .app))
+        _ = try EncryptedArchive.archivePassword(passphrase)
+        return passphrase
     }
 
     private static func askkeyTerminal() -> AskKeyError {
         AskKeyError(.approvalNotPossible, localized: "the passphrase needs a terminal. Run askkey in an interactive terminal")
-    }
-
-    private static func utf8(_ data: Data) throws -> Data {
-        guard String(data: data, encoding: .utf8) != nil else {
-            throw AskKeyError(.invalidInput, localized: "the passphrase is not valid UTF-8")
-        }
-        guard data.count <= EncryptedArchive.maximumPassphraseBytes else {
-            throw AskKeyError(.invalidInput, localized: "the passphrase is longer than \(EncryptedArchive.maximumPassphraseBytes) bytes")
-        }
-        return data
-    }
-
-    private static func checked(_ data: Data) throws -> Data {
-        let text = String(decoding: try utf8(data), as: UTF8.self)
-        guard !text.isEmpty else {
-            throw AskKeyError(.invalidInput, localized: "the passphrase is empty")
-        }
-        guard text.count >= 8 else {
-            throw AskKeyError(.invalidInput, localized: "the passphrase must be at least 8 characters")
-        }
-        return data
     }
 
     static func typedTwice(for name: SecretName, ask: (String) throws -> Data) throws -> Data {

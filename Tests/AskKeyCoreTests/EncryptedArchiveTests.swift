@@ -124,30 +124,6 @@ func archiveAcceptsPassphrasesAtBothAskkeyLimits(_ length: Int) throws {
     #expect(attributes[.posixPermissions] as? Int == 0o600)
 }
 
-@Test func archiveIgnoresAccessEntriesThatTheFolderPasses() throws {
-    let directory = try tempDirectory()
-    defer { try? FileManager.default.removeItem(at: directory) }
-    let chmod = Process()
-    chmod.executableURL = URL(filePath: "/bin/chmod")
-    chmod.arguments = ["+a", "everyone allow read,write,file_inherit", directory.path()]
-    try chmod.run()
-    chmod.waitUntilExit()
-    try #require(chmod.terminationStatus == 0)
-    let file = directory.appending(path: "out.aea")
-
-    try write("correct horse battery", to: file)
-
-    let listing = Process()
-    listing.executableURL = URL(filePath: "/bin/ls")
-    listing.arguments = ["-le", file.path()]
-    let output = Pipe()
-    listing.standardOutput = output
-    try listing.run()
-    let text = String(decoding: output.fileHandleForReading.readDataToEndOfFile(), as: UTF8.self)
-    listing.waitUntilExit()
-    #expect(!text.contains("everyone"))
-}
-
 @Test func existingDestinationIsKeptAndRefused() throws {
     let directory = try tempDirectory()
     defer { try? FileManager.default.removeItem(at: directory) }
@@ -159,15 +135,18 @@ func archiveAcceptsPassphrasesAtBothAskkeyLimits(_ length: Int) throws {
     #expect(entries(directory) == ["out.aea"])
 }
 
-@Test func failedWriteLeavesNoHiddenFileAndNoDestination() throws {
+@Test func failedWriteLeavesNoFile() throws {
     let directory = try tempDirectory()
-    defer {
-        try? FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: directory.path())
-        try? FileManager.default.removeItem(at: directory)
-    }
-    try FileManager.default.setAttributes([.posixPermissions: 0o500], ofItemAtPath: directory.path())
+    defer { try? FileManager.default.removeItem(at: directory) }
+    let file = directory.appending(path: "out.aea")
+    let context = ArchiveEncryptionContext(
+        profile: .hkdf_sha256_aesctr_hmac__scrypt__none, compressionAlgorithm: .none)
 
-    #expect(status { try write("correct horse battery", to: directory.appending(path: "out.aea")) } == .other)
+    #expect(throws: AskKeyError.self) {
+        try EncryptedArchive.write(
+            payload: Data("payload".utf8), encryption: context, destination: file,
+            encrypt: { _, _, _ in throw AskKeyError(.other, "failed write") })
+    }
     #expect(entries(directory).isEmpty)
 }
 
@@ -270,4 +249,11 @@ func stockAeaToolDecryptsTheExportedFileWithTheDocumentedPassword(_ passphrase: 
     try write("short-pw1", to: file)
 
     #expect(try aeaDecrypt(file, password: "short-pw1", in: directory).status != 0)
+}
+
+@Test func newExportRequiresEightCharactersAndArchiveOpenDoesNot() throws {
+    #expect(throws: AskKeyError.self) { try EncryptedArchive.newArchivePassword(Data()) }
+    #expect(throws: AskKeyError.self) { try EncryptedArchive.newArchivePassword(Data("short".utf8)) }
+    #expect(try EncryptedArchive.newArchivePassword(Data("12345678".utf8)) == "12345678.askkey-backup")
+    #expect(try EncryptedArchive.archivePassword(Data("short".utf8)) == "short.askkey-backup")
 }
