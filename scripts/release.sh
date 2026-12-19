@@ -35,7 +35,7 @@ built_version=$(plutil -extract CFBundleShortVersionString raw $app/Contents/Inf
 
 work=$(mktemp -d)
 trap 'rm -rf $work' EXIT
-ditto -c -k --keepParent $app $work/askkey.zip
+ditto -c -k --keepParent --norsrc $app $work/askkey.zip
 result=$(xcrun notarytool submit $work/askkey.zip \
   --keychain-profile $ASKKEY_NOTARY_PROFILE --wait --output-format json)
 verdict=$(plutil -extract status raw - <<<$result)
@@ -50,8 +50,13 @@ xcrun stapler staple $app
 xcrun stapler validate $app
 spctl --assess --type execute --verbose $app
 
+zip=$work/askkey-$version.zip
+ditto -c -k --keepParent --norsrc $app $zip
+mkdir $work/check
+unzip -q $zip -d $work/check
+spctl --assess --type execute --verbose $work/check/askkey.app
 mkdir dist
-ditto -c -k --keepParent $app dist/askkey-$version.zip
+mv $zip dist/
 shasum -a 256 dist/askkey-$version.zip
 
 gh release create $tag dist/askkey-$version.zip --target $commit --title "askkey $version" --generate-notes
