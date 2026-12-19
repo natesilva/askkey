@@ -29,8 +29,9 @@ pages=$work/pages
 git clone --quiet --branch gh-pages --single-branch $(git remote get-url origin) $pages || fail "cannot clone the gh-pages branch, which holds the update feed."
 [[ -f $pages/appcast.xml ]] || fail "the gh-pages branch has no appcast.xml."
 build=$(git rev-list --count HEAD)
-conflicts=$(xmllint --xpath "count(//*[local-name()='version'][not(. < $build)])" $pages/appcast.xml) || fail "cannot read the update feed."
-[[ $conflicts == 0 ]] || fail "the build number $build is not higher than every build number in the update feed."
+conflicts="//*[local-name()='version'][not(. < $build)]"
+count=$(xmllint --xpath "count($conflicts)" $pages/appcast.xml) || fail "cannot read the update feed."
+[[ $count == 0 ]] || fail "the build number $build is not higher than $(xmllint --xpath "string($conflicts)" $pages/appcast.xml), which is in the update feed."
 
 swift package --force-resolved-versions resolve || fail "Package.resolved does not match Package.swift."
 sparkle=.build/artifacts/sparkle/Sparkle/bin

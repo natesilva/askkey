@@ -8,7 +8,7 @@ Run on the release build (`~/Applications/askkey.app`) on 2026-12-08, macOS 27.2
 |---|---|---|---|---|
 | 1 | Signature | `codesign -dv --verbose=4 $(which askkey)` | Developer ID, Team ID, `runtime` flag, secure timestamp | pass |
 | 1a | Entitlements | `codesign -d --entitlements - --xml ~/Applications/askkey.app` | release access group only; no `get-task-allow`, `allow-dyld-environment-variables`, or `disable-library-validation` | pass |
-| 2 | Keychain and ACL | Keychain Access | only index items are visible; no protected value is shown | verified with the prototype only (see `platform-findings.md`); not rerun on the release build |
+| 2 | Keychain and ACL | Keychain Access | only index items are visible; no protected value is shown | pass (2026-12-18, build 59) |
 | 3 | Silent read | `security find-generic-password -s com.natesilva.askkey -a NAME -w` | status 44, no value | pass |
 | 4 | Forged cache or index | add login keychain items for `com.natesilva.askkey.index` and `askkey` with `security add-generic-password -A`, then `askkey get forged`; delete them afterwards | askkey ignores them (status 66) | pass |
 | 4a | No cache or logging | search `Sources` for cache, session, defaults, and logging calls | none | pass |
