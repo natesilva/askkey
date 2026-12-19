@@ -9,6 +9,7 @@
 - `gh` authenticated for `natesilva/askkey`. Check it with `gh auth status`.
 - The update signing key in the login keychain. See [Update signing key](#update-signing-key).
 - Push access to the `gh-pages` branch, which holds the update feed. See [Update feed](#update-feed).
+- Xcode with its macOS SDK. If `xcrun --show-sdk-version` selects a missing Command Line Tools SDK, set `DEVELOPER_DIR` and `SDKROOT` to the Xcode developer directory and macOS SDK before running the release.
 
 ## Update signing key
 
@@ -78,17 +79,20 @@ After notarization succeeds, the script signs the new feed and writes it to `dis
 
 1. Download the zip from the release page into an empty directory.
 2. Compare `shasum -a 256` of the download with the value that the script printed.
-3. Unzip it and run `spctl --assess --type execute --verbose askkey.app`. The result is `accepted`.
+3. Run `unzip askkey-<version>.zip` and then `spctl --assess --type execute --verbose askkey.app`. The result is `accepted`.
 4. Run `curl -fsS https://natesilva.github.io/askkey/appcast.xml`. The feed lists the new version. GitHub Pages can need a few minutes.
 5. Open the previous version and choose "Check for Updates…". The app offers the new version and installs it.
 
 ## Recovery
 
-If `gh release create` fails after it created the tag, delete the release and the tag, then run the script again:
+If `gh release create` fails after it created the tag, delete the release and the remote tag. Then delete the local tag if the script fetched it. Run the script again:
 
 ```sh
 gh release delete v<version> --cleanup-tag --yes
+git tag -d v<version>
 ```
+
+If the local tag does not exist, `git tag -d` prints an error. You can ignore that error.
 
 If the push of the feed fails, the GitHub release exists, but installed apps do not see it. The script prints the command that publishes `dist/appcast.xml`.
 

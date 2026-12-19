@@ -54,7 +54,7 @@ lipo $program -verify_arch x86_64
 built_version=$(plutil -extract CFBundleShortVersionString raw $app/Contents/Info.plist)
 [[ $built_version == $version ]] || fail "the built version $built_version differs from $version in AskKeyCommand.swift."
 
-ditto -c -k --keepParent $app $work/askkey.zip
+ditto -c -k --keepParent --norsrc $app $work/askkey.zip
 result=$(xcrun notarytool submit $work/askkey.zip \
   --keychain-profile $ASKKEY_NOTARY_PROFILE --wait --output-format json)
 verdict=$(plutil -extract status raw - <<<$result)
@@ -69,8 +69,13 @@ xcrun stapler staple $app
 xcrun stapler validate $app
 spctl --assess --type execute --verbose $app
 
+zip=$work/askkey-$version.zip
+ditto -c -k --keepParent --norsrc $app $zip
+mkdir $work/check
+unzip -q $zip -d $work/check
+spctl --assess --type execute --verbose $work/check/askkey.app
 mkdir dist
-ditto -c -k --keepParent $app dist/askkey-$version.zip
+mv $zip dist/
 shasum -a 256 dist/askkey-$version.zip
 
 # The feed is signed before the release exists, so a signing failure publishes nothing. It is
