@@ -7,6 +7,9 @@ ASKKEY_DEV_IDENTITY = "Apple Development"
 ASKKEY_RELEASE_PROFILE = "profiles/askkey_release.provisionprofile"
 ASKKEY_RELEASE_IDENTITY = "Developer ID Application"
 ASKKEY_NOTARY_PROFILE = "askkey-notary"
+ASKKEY_FEED_URL = "https://natesilva.github.io/askkey/appcast.xml"
+ASKKEY_UPDATE_PUBLIC_KEY = "DOX++NciWr8ee/QcoVkyu67CIWVemNoIvQNIVOogPPA="
+ASKKEY_UPDATE_KEY_ACCOUNT = "askkey"
 
 [tasks.test]
 description = "Run unit tests"

@@ -6,6 +6,7 @@ let package = Package(
     platforms: [.macOS(.v15)],
     dependencies: [
         .package(url: "https://github.com/apple/swift-argument-parser", from: "1.8.2"),
+        .package(url: "https://github.com/sparkle-project/Sparkle", from: "2.11.0"),
     ],
     targets: [
         .target(name: "AskKeyCore"),
@@ -14,6 +15,7 @@ let package = Package(
             dependencies: [
                 "AskKeyCore",
                 .product(name: "ArgumentParser", package: "swift-argument-parser"),
+                .product(name: "Sparkle", package: "Sparkle"),
             ]
         ),
         .testTarget(name: "AskKeyCoreTests", dependencies: ["AskKeyCore", "askkey"]),

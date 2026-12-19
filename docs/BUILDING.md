@@ -22,7 +22,10 @@ The defaults in `mise.toml` are for the author's team. To use your own, create `
 ASKKEY_TEAM_ID = "YOURTEAMID"
 ASKKEY_RELEASE_ID = "com.example.askkey"
 ASKKEY_DEV_ID = "com.example.askkey.dev"
+ASKKEY_FEED_URL = ""
 ```
+
+Keep `ASKKEY_FEED_URL` empty, or use your own feed and signing key. A build that uses the author's feed can install the author's update, which replaces your app and cannot read its secrets.
 
 | Setting | Meaning |
 |---|---|
@@ -33,6 +36,10 @@ ASKKEY_DEV_ID = "com.example.askkey.dev"
 | `ASKKEY_DEV_IDENTITY` | signing certificate for the development build |
 | `ASKKEY_RELEASE_PROFILE` | path of the Developer ID provisioning profile |
 | `ASKKEY_RELEASE_IDENTITY` | signing certificate for the release build |
+| `ASKKEY_FEED_URL` | address of the update feed for the release build; if it is empty, the app has no updater |
+| `ASKKEY_UPDATE_PUBLIC_KEY` | public key that verifies the update feed and the updates |
+
+The development build never has an updater. Do not name the folder of your checkout `sparkle`, because SwiftPM then confuses it with the Sparkle package.
 
 For a release build, also create an App ID for `ASKKEY_RELEASE_ID` and a "Developer ID" profile for it. Save that profile as `profiles/askkey_release.provisionprofile`.
 

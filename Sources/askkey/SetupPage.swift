@@ -7,6 +7,7 @@ struct SetupPage: View {
     let message: String?
 
     @Environment(\.displayScale) private var displayScale
+    @Environment(Updater.self) private var updater: Updater?
 
     var body: some View {
         VStack(spacing: 0) {
@@ -22,6 +23,11 @@ struct SetupPage: View {
                 }
                 Section("Agent Skill") {
                     AgentSkillView()
+                }
+                if let updater {
+                    Section("Updates") {
+                        AutomaticUpdatesToggle(updater: updater)
+                    }
                 }
             }
             .formStyle(.grouped)

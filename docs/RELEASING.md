@@ -7,6 +7,54 @@
 - The Developer ID signing identity and provisioning profile that `mise.toml` names (`ASKKEY_RELEASE_IDENTITY`, `ASKKEY_RELEASE_PROFILE`).
 - A `notarytool` keychain profile with the name in `ASKKEY_NOTARY_PROFILE`. Check it with `xcrun notarytool history --keychain-profile askkey-notary`.
 - `gh` authenticated for `natesilva/askkey`. Check it with `gh auth status`.
+- The update signing key in the login keychain. See [Update signing key](#update-signing-key).
+- Push access to the `gh-pages` branch, which holds the update feed. See [Update feed](#update-feed).
+
+## Update signing key
+
+askkey installs an update only if this key signed the feed and the zip. The key belongs to askkey only. Do not use the key of another app.
+
+Create the key once. `swift package resolve` downloads the Sparkle tools.
+
+```sh
+swift package resolve
+.build/artifacts/sparkle/Sparkle/bin/generate_keys --account askkey
+```
+
+Put the public key that the command prints into `ASKKEY_UPDATE_PUBLIC_KEY` in `mise.toml`. Then export the private key, store the file offline, and delete the local copy:
+
+```sh
+.build/artifacts/sparkle/Sparkle/bin/generate_keys --account askkey -x askkey-update-key.txt
+```
+
+If the key is lost, installed apps accept no further updates, and each user must install the next version by hand. To restore the key on another Mac, use `generate_keys --account askkey -f askkey-update-key.txt`.
+
+## Update feed
+
+The feed is `appcast.xml` on the `gh-pages` branch. GitHub Pages serves it at the address in `ASKKEY_FEED_URL`. Create the branch once with an empty feed:
+
+```sh
+git clone https://github.com/natesilva/askkey.git build/pages
+cd build/pages
+git switch --orphan gh-pages
+cat > appcast.xml <<'XML'
+<?xml version="1.0" encoding="utf-8"?>
+<rss version="2.0" xmlns:sparkle="http://www.andymatuschak.org/xml-namespaces/sparkle">
+    <channel>
+        <title>askkey</title>
+    </channel>
+</rss>
+XML
+git add appcast.xml
+git commit -m "chore(appcast): create the update feed"
+git push origin gh-pages
+```
+
+Then turn on GitHub Pages for the branch `gh-pages` and the folder `/` in the repository settings, and check the address:
+
+```sh
+curl -fsS https://natesilva.github.io/askkey/appcast.xml
+```
 
 ## Steps
 
@@ -19,15 +67,20 @@ The script stops before the build if:
 - the working tree has uncommitted or untracked changes,
 - `HEAD` is not the tip of `origin/main`,
 - the tag `v<version>` already exists locally or on the remote,
-- `gh` is not authenticated.
+- `gh` is not authenticated,
+- the `gh-pages` branch has no feed,
+- the build number (the commit count) is not higher than every build number in the feed,
+- the update signing key is not in the keychain, or it does not match `ASKKEY_UPDATE_PUBLIC_KEY`.
 
-After notarization succeeds, the script creates the GitHub release `v<version>` at the built commit. It attaches `askkey-<version>.zip` and generates the release notes. If a test, the signature check, or notarization fails, the script creates no tag and no release.
+After notarization succeeds, the script signs the new feed and writes it to `dist/appcast.xml`. It then creates the GitHub release `v<version>` at the built commit, attaches `askkey-<version>.zip`, and generates the release notes. As the last step, it pushes the feed to `gh-pages`. If a test, the signature check, notarization, or the signing of the feed fails, the script creates no tag and no release.
 
 ## Verification
 
 1. Download the zip from the release page into an empty directory.
 2. Compare `shasum -a 256` of the download with the value that the script printed.
 3. Unzip it and run `spctl --assess --type execute --verbose askkey.app`. The result is `accepted`.
+4. Run `curl -fsS https://natesilva.github.io/askkey/appcast.xml`. The feed lists the new version. GitHub Pages can need a few minutes.
+5. Open the previous version and choose "Check for Updates…". The app offers the new version and installs it.
 
 ## Recovery
 
@@ -36,3 +89,13 @@ If `gh release create` fails after it created the tag, delete the release and th
 ```sh
 gh release delete v<version> --cleanup-tag --yes
 ```
+
+If the push of the feed fails, the GitHub release exists, but installed apps do not see it. The script prints the command that publishes `dist/appcast.xml`.
+
+To withdraw a release, remove its `<item>` from `appcast.xml` on `gh-pages`, sign the feed again, and push it:
+
+```sh
+.build/artifacts/sparkle/Sparkle/bin/sign_update --account askkey appcast.xml
+```
+
+Then publish a fixed version. An app that already has the withdrawn version does not go back to an older one.

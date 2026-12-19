@@ -6,6 +6,7 @@ struct AskKeyApp: App {
     @NSApplicationDelegateAdaptor private var delegate: AppDelegate
     private let model: SecretsModel?
     private let failure: String?
+    private let updater = Updater.hasFeed(Bundle.main.infoDictionary) ? Updater() : nil
 
     init() {
         do {
@@ -23,6 +24,7 @@ struct AskKeyApp: App {
         Window("askkey", id: "main") {
             if let model {
                 SecretsSplitView(model: model)
+                    .environment(updater)
             } else {
                 ContentUnavailableView(
                     "askkey cannot reach its keychain",
@@ -36,6 +38,9 @@ struct AskKeyApp: App {
         .commands {
             CommandGroup(replacing: .appInfo) {
                 Button("About askkey") { About.show() }
+                if let updater {
+                    CheckForUpdatesButton(updater: updater)
+                }
             }
             CommandGroup(replacing: .newItem) {
                 Button("New Secret") { model?.isAdding = true }

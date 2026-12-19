@@ -124,3 +124,28 @@ Checked with a temporary command in the development build, which created a test 
 - The index item carries `kSecAttrCreationDate` and `kSecAttrModificationDate`. After an update two seconds later, the modification date moved and the creation date stayed.
 - `SecItemDelete` on the value item and on the index item, with no context, returns 0 for both.
 - The in-place replace of the store moves the modification date of the index item to the time of the replacement and leaves the creation date.
+
+## Delayed loading of Sparkle (2026-12-18, macOS 27.2.0 and macOS 15.6.1 VM)
+
+Checked with an ad hoc signed copy of the bundle without the hardened runtime, because the hardened runtime ignores the `DYLD_PRINT_*` variables.
+
+- With `-delay_framework Sparkle`, the program has one load command for Sparkle, with the `delay-init` attribute, for both architectures. The normal link that SwiftPM adds does not cancel the delay.
+- `askkey list` and `askkey --version`, started through a link, map the file of the Sparkle library and never initialize it (`move loaded to delayed: Sparkle`). No Sparkle code runs.
+- `askkey-app` with a feed address initializes Sparkle when the window creates the updater (`move delayed to loaded: Sparkle`).
+- `@executable_path` in the run path finds the framework also when the command starts through a link outside the bundle.
+- SwiftPM takes the identity of a package from the name of its folder. A checkout in a folder named `sparkle` does not build, because the name is the same as that of the Sparkle package.
+- `xcrun --show-sdk-version` failed on a Mac with Xcode 27.3 and older Command Line Tools. `xcrun --sdk macosx --show-sdk-version` works.
+
+## Updates with Sparkle 2.11.0 (2026-12-18, macOS 15.6.1 VM)
+
+Checked with Developer ID signed builds that were not notarized, a test signing key, and a feed on the local network.
+
+- On the first launch, Sparkle stores the current time as the time of the last check and does not check. The first automatic check is therefore at least one day later. With a last check two days ago, the check ran at launch and showed the update dialog.
+- An automatic check that fails shows no dialog.
+- After an update, the links `askkey` and `ak`, the skill link, and a secret stored by the old version worked, and one approval dialog appeared for the secret.
+- An update that replaced the app while `askkey get` waited for approval did not disturb the command. The old process wrote the value after the approval.
+- Sparkle refused a zip with one changed byte, a feed without a signature, and a feed that listed only an older build.
+- **By default, Sparkle accepts a feed without a valid signature 20 days after the first failure.** With the date of the first failure set to 38 days ago, a build with the default setting offered an update from an unsigned feed. A build with `SUSignedFeedFailureExpirationInterval` = 0 refused it.
+- The request for the feed contains the address, `Accept` headers, the language of the system, and the user agent `askkey/<version> Sparkle/<version>`. It contains no system profile.
+- With the switch off and a last check two days ago, the app made no request at launch. The switch kept its state after a restart.
+- The app replaces itself at the same path, so Homebrew finds it. With `auto_updates true`, `brew upgrade` did not install the app again after a Sparkle update, and recorded the new version. Without the Sparkle update, `brew upgrade` installed the new version. The links that the cask created worked in both cases.

@@ -14,6 +14,18 @@ Run on the release build (`~/Applications/askkey.app`) on 2026-12-08, macOS 27.2
 | 4a | No cache or logging | search `Sources` for cache, session, defaults, and logging calls | none | pass |
 | 5 | Library injection | `DYLD_INSERT_LIBRARIES=test.dylib askkey list`, with a dylib that prints from a constructor | the library does not load | pass |
 
+## Updater
+
+Run on a release build on 2026-12-18. The build was not notarized.
+
+| # | Check | How | Expected | Result |
+|---|---|---|---|---|
+| 1 | Signatures of the Sparkle programs | `codesign -dv --verbose=4` on `Sparkle.framework`, and on `Autoupdate` and `Updater.app` in its `Versions/B` folder | Developer ID, Team ID, `runtime` flag, secure timestamp | pass |
+| 2 | Entitlements of the Sparkle programs | `codesign -d --entitlements -` on the same three items | no entitlements | pass |
+| 3 | No Sparkle code in the command line tool | `otool -l askkey.app/Contents/MacOS/askkey-app`, then the test in `platform-findings.md` | `delay-init` on the load command for Sparkle; Sparkle is never initialized for `askkey` | pass |
+| 4 | Feed and update verification | `plutil -p askkey.app/Contents/Info.plist` | `SURequireSignedFeed` and `SUVerifyUpdateBeforeExtraction` are true, `SUSignedFeedFailureExpirationInterval` is 0, `SUAllowsPackageUpdates` is false | pass |
+| 5 | Known defects of Sparkle | [published advisories](https://github.com/sparkle-project/Sparkle/security/advisories) | none affects the version in `Package.resolved` | pass (2.11.0) |
+
 ## High findings from `plan-review.md`
 
 | # | Finding | Check | Result |
