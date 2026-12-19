@@ -9,7 +9,7 @@
 - `gh` authenticated for `natesilva/askkey`. Check it with `gh auth status`.
 - The update signing key in the login keychain. See [Update signing key](#update-signing-key).
 - Push access to the `gh-pages` branch, which holds the update feed. See [Update feed](#update-feed).
-- Xcode with its macOS SDK. If `xcrun --show-sdk-version` selects a missing Command Line Tools SDK, set `DEVELOPER_DIR` and `SDKROOT` to the Xcode developer directory and macOS SDK before running the release.
+- Xcode with its macOS SDK. Check it with `xcrun --sdk macosx --show-sdk-version`.
 
 ## Update signing key
 
@@ -22,13 +22,13 @@ swift package resolve
 .build/artifacts/sparkle/Sparkle/bin/generate_keys --account askkey
 ```
 
-Put the public key that the command prints into `ASKKEY_UPDATE_PUBLIC_KEY` in `mise.toml`. Then export the private key, store the file offline, and delete the local copy:
+Put the public key that the command prints into `ASKKEY_UPDATE_PUBLIC_KEY` in `mise.toml`. Then export the private key to a file outside the repository that only you can read, store the file offline, and delete the local copy:
 
 ```sh
-.build/artifacts/sparkle/Sparkle/bin/generate_keys --account askkey -x askkey-update-key.txt
+(umask 077 && .build/artifacts/sparkle/Sparkle/bin/generate_keys --account askkey -x ~/askkey-update-key.txt)
 ```
 
-If the key is lost, installed apps accept no further updates, and each user must install the next version by hand. To restore the key on another Mac, use `generate_keys --account askkey -f askkey-update-key.txt`.
+If the key is lost, installed apps accept no further updates, and each user must install the next version by hand. To restore the key on another Mac, use `generate_keys --account askkey -f ~/askkey-update-key.txt`.
 
 ## Update feed
 
@@ -70,10 +70,11 @@ The script stops before the build if:
 - the tag `v<version>` already exists locally or on the remote,
 - `gh` is not authenticated,
 - the `gh-pages` branch has no feed,
-- the build number (the commit count) is not higher than every build number in the feed,
+- the feed is not valid XML, or the build number (the commit count) is not higher than every build number in the feed,
+- `Package.resolved` does not match `Package.swift`,
 - the update signing key is not in the keychain, or it does not match `ASKKEY_UPDATE_PUBLIC_KEY`.
 
-After notarization succeeds, the script signs the new feed and writes it to `dist/appcast.xml`. It then creates the GitHub release `v<version>` at the built commit, attaches `askkey-<version>.zip`, and generates the release notes. As the last step, it pushes the feed to `gh-pages`. If a test, the signature check, notarization, or the signing of the feed fails, the script creates no tag and no release.
+After notarization succeeds, the script runs `scripts/publish-feed.sh --dry-run`, which signs the new feed but does not publish it. It then creates the GitHub release `v<version>` at the built commit, attaches `askkey-<version>.zip`, and generates the release notes. As the last step, it runs `scripts/publish-feed.sh`, which adds the version to the latest feed on `gh-pages` and pushes it. If a test, the signature check, notarization, or the signing of the feed fails, the script creates no tag and no release.
 
 ## Verification
 
@@ -94,7 +95,11 @@ git tag -d v<version>
 
 If the local tag does not exist, `git tag -d` prints an error. You can ignore that error.
 
-If the push of the feed fails, the GitHub release exists, but installed apps do not see it. The script prints the command that publishes `dist/appcast.xml`.
+If the publication of the feed fails, the GitHub release exists, but installed apps do not see it. Correct the cause and publish the feed again. The command uses the latest feed, so it keeps the changes of other maintainers:
+
+```sh
+mise exec -- scripts/publish-feed.sh dist/askkey-<version>.zip
+```
 
 To withdraw a release, remove its `<item>` from `appcast.xml` on `gh-pages`, sign the feed again, and push it:
 

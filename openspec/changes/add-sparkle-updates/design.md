@@ -58,11 +58,11 @@ The update signing key is separate from boxcar's key, so the exposure of one key
 ### Release order
 1. Preflight, in addition to the existing checks: clone the `gh-pages` branch, and compare the commit count with the build numbers in `appcast.xml`.
 2. Test, build, notarize, staple, and create the zip, as now.
-3. Run `generate_appcast` on a folder that contains the new zip and the current feed. Check that the new entry has a signature.
+3. Run `scripts/publish-feed.sh --dry-run`. It clones the latest `gh-pages`, runs `generate_appcast` on a folder that contains the new zip and that feed, and checks that the new entry and the feed have a signature.
 4. Create the GitHub release.
-5. Commit and push the feed to `gh-pages`.
+5. Run `scripts/publish-feed.sh`, which does the same work again and pushes the feed to `gh-pages`.
 
-The feed is generated before the GitHub release, so a missing signing key stops the release while nothing is public. It is pushed after the release, so it never lists an archive that does not exist. The later Homebrew change adds the cask update after step 5.
+The feed is generated before the GitHub release, so a missing signing key stops the release while nothing is public. It is pushed after the release, so it never lists an archive that does not exist. Each run starts from the latest feed, so a change that another maintainer makes during the release stays in the feed. After a failure, the maintainer runs the same script again. The later Homebrew change adds the cask update after step 5.
 
 The folder contains only one zip, so `generate_appcast` creates no delta updates. The zip is small, and several published Sparkle advisories concern delta updates.
 

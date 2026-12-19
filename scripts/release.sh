@@ -10,11 +10,6 @@ fail() {
   exit 1
 }
 
-# Prints the text of the feed entries that the XPath expression selects, one entry on each line.
-feed_values() {
-  xmllint --xpath "$2" $1 2>/dev/null || true
-}
-
 version=$(sed -n 's/.*version: "\([0-9][0-9.]*\)".*/\1/p' Sources/askkey/AskKeyCommand.swift)
 : ${version:?}
 tag=v$version
@@ -31,14 +26,13 @@ work=$(mktemp -d)
 trap 'rm -rf $work' EXIT
 
 pages=$work/pages
-remote=$(git remote get-url origin)
-git clone --quiet --branch gh-pages --single-branch $remote $pages || fail "cannot clone the gh-pages branch, which holds the update feed."
+git clone --quiet --branch gh-pages --single-branch $(git remote get-url origin) $pages || fail "cannot clone the gh-pages branch, which holds the update feed."
 [[ -f $pages/appcast.xml ]] || fail "the gh-pages branch has no appcast.xml."
 build=$(git rev-list --count HEAD)
-published=$(feed_values $pages/appcast.xml "//*[local-name()='version']/text()" | sort -n | tail -1)
-(( build > ${published:-0} )) || fail "the build number $build is not higher than $published, the highest one in the update feed."
+conflicts=$(xmllint --xpath "count(//*[local-name()='version'][not(. < $build)])" $pages/appcast.xml) || fail "cannot read the update feed."
+[[ $conflicts == 0 ]] || fail "the build number $build is not higher than every build number in the update feed."
 
-swift package resolve
+swift package --force-resolved-versions resolve || fail "Package.resolved does not match Package.swift."
 sparkle=.build/artifacts/sparkle/Sparkle/bin
 public_key=$($sparkle/generate_keys --account $ASKKEY_UPDATE_KEY_ACCOUNT -p) || fail "the update signing key '$ASKKEY_UPDATE_KEY_ACCOUNT' is not in the keychain."
 [[ $public_key == $ASKKEY_UPDATE_PUBLIC_KEY ]] || fail "the update signing key in the keychain does not match ASKKEY_UPDATE_PUBLIC_KEY."
@@ -78,27 +72,15 @@ mkdir dist
 mv $zip dist/
 shasum -a 256 dist/askkey-$version.zip
 
-# The feed is signed before the release exists, so a signing failure publishes nothing. It is
-# pushed after the release exists, so it never lists a zip that cannot be downloaded.
-repository=$(gh repo view --json nameWithOwner --jq .nameWithOwner)
-feed=$work/feed
-mkdir $feed
-cp dist/askkey-$version.zip $pages/appcast.xml $feed
-$sparkle/generate_appcast --account $ASKKEY_UPDATE_KEY_ACCOUNT \
-  --download-url-prefix https://github.com/$repository/releases/download/$tag/ $feed
-entry="//item[*[local-name()='version']='$build' and *[local-name()='shortVersionString']='$version']"
-[[ -n $(feed_values $feed/appcast.xml "$entry/enclosure/@*[local-name()='edSignature']") ]] || fail "the update feed has no signed entry for $version ($build)."
-$sparkle/sign_update --account $ASKKEY_UPDATE_KEY_ACCOUNT --verify $feed/appcast.xml || fail "the update feed is not signed."
-cp $feed/appcast.xml dist/appcast.xml
+# The rehearsal signs the feed before the release exists, so a signing failure publishes nothing.
+# The feed is pushed after the release exists, so it never lists a zip that cannot be downloaded.
+scripts/publish-feed.sh --dry-run dist/askkey-$version.zip
 
 gh release create $tag dist/askkey-$version.zip --target $commit --title "askkey $version" --generate-notes
 
-cp dist/appcast.xml $pages/appcast.xml
-git -C $pages add appcast.xml
-git -C $pages commit --quiet -m "chore(appcast): add $version"
-if ! git -C $pages push --quiet origin gh-pages; then
+if ! scripts/publish-feed.sh dist/askkey-$version.zip; then
   echo "release.sh: the GitHub release $tag exists, but the update feed is not published. Run:" >&2
-  echo "  git clone --branch gh-pages $remote build/pages && cp dist/appcast.xml build/pages/ && git -C build/pages commit -am 'chore(appcast): add $version' && git -C build/pages push" >&2
+  echo "  mise exec -- scripts/publish-feed.sh dist/askkey-$version.zip" >&2
   exit 1
 fi
 echo "released $tag. The update feed is at $ASKKEY_FEED_URL in a few minutes."
