@@ -76,7 +76,7 @@ The setup page knows only links in `~/.local/bin`. If the cask links the command
 ## Risks / Trade-offs
 
 - [Delayed loading does not work with Sparkle or on macOS 15] -> Test it first, and stop if it fails.
-- [A person who uses only the command line gets no updates through Sparkle] -> Accepted. The README states it.
+- [A person who uses only the command line gets no updates through Sparkle] -> Accepted.
 - [Loss of the signing key: installed apps accept no further updates] -> Offline backup. `docs/RELEASING.md` describes it.
 - [Exposure of the signing key: another person can sign an update] -> They also need write access to the feed. The key stays in the keychain of the release machine.
 - [Sparkle has a security defect] -> Update Sparkle for each release. `docs/security-checklist.md` gets a check of the published advisories.
@@ -88,7 +88,7 @@ The setup page knows only links in `~/.local/bin`. If the cask links the command
 
 1. Archive `publish-github-release`.
 2. Do the manual setup: signing key, backup, `gh-pages`, GitHub Pages.
-3. Publish the first version with the updater. Users of 0.3.0 install it by hand.
+3. Publish the first version with the updater.
 4. The release after that is the first one that reaches users through Sparkle.
 
 To withdraw a bad release, remove its entry from the feed, sign the feed again, and publish a fixed version with a higher build number. Sparkle does not install older versions.

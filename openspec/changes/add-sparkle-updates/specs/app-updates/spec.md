@@ -88,7 +88,7 @@ After an update, the stored secrets, the command links, and the agent skill link
 - **THEN** the command either completes after the approval or fails with an error, and it releases nothing without the approval
 
 ### Requirement: Checks send no personal data
-An update check MUST NOT send a system profile, a secret name, or any other data about the person's use of askkey. The README SHALL state which host the window contacts and how to turn automatic checks off.
+An update check MUST NOT send a system profile, a secret name, or any other data about the person's use of askkey.
 
 #### Scenario: Request content
 - **WHEN** the window requests the update feed

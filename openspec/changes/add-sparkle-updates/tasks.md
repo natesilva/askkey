@@ -17,7 +17,7 @@
 
 - [x] 3.1 Create the updater in `AskKeyApp` only if `Info.plist` has a feed address, and add "Check for Updates…" after "About askkey" in the app menu. Disable it while a check cannot start. Verify: a unit test covers the decision with and without a feed address, and the menu command opens Sparkle's dialog in a release build.
 - [x] 3.2 Add an "Updates" section to `SetupPage` with a switch for automatic checks, shown only if the updater exists. Verify: the switch keeps its state after a restart, and `askkey-dev.app` shows neither the section nor the menu command.
-- [x] 3.3 State in `README.md` that the window checks for updates once a day by contacting GitHub, that no usage data is sent, how to turn the checks off, and that the command line tool never checks. Verify: each statement matches the `app-updates` spec and the request that a proxy records.
+- [x] 3.3 Check what an update request contains. Verify: the recorded request matches the `app-updates` spec and contains no usage data.
 
 ## 4. Manual setup by the maintainer
 

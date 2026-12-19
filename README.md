@@ -29,14 +29,6 @@ export PATH="$HOME/.local/bin:$PATH"
 
 You can quit the app. The commands work without it.
 
-### Updates
-
-While its window is open, the app checks for a new version at most once a day and asks before it installs one. To check at any time, choose **Check for Updates…** in the app menu. To stop the automatic checks, open **Setup** and turn off **Check for updates automatically**.
-
-A check contacts GitHub (`natesilva.github.io`), and a download comes from `github.com`. The requests contain the version of **askkey** and the language of your Mac, and GitHub sees your network address. They contain no secrets and no data about how you use **askkey**. The `askkey` command never checks for updates, so if you use only the command line, open the app from time to time.
-
-Version 0.3.0 cannot update itself. Install the next version by hand.
-
 ## Store a secret and use it
 
 Store a token:
