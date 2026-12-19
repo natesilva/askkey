@@ -12,6 +12,8 @@ A common way to store a secret on macOS is `security add-generic-password`. By d
 
 **askkey** stores secrets in the macOS data protection keychain, where the system encrypts them and limits access to apps signed for that purpose. Keychain Access does not show these items.
 
+<img src="./assets/example-ui.webp" alt="The askkey window" width="400">
+
 ## Install
 
 **askkey** needs macOS 15 or later.
@@ -33,11 +35,9 @@ Store a token:
 
 ```console
 $ askkey set GITHUB_TOKEN
-Value for GITHUB_TOKEN:
-Type it again:
+Value for GITHUB_TOKEN: <type it>
+Type it again: <type it again>
 ```
-
-Nothing appears on the screen while you type.
 
 Now run a program that needs the token:
 
@@ -67,15 +67,13 @@ askkey export secrets.aea                      # write all secrets into one encr
 askkey import secrets.aea                      # restore the secrets from that file
 ```
 
-Most commands show one approval dialog. `list` shows none, and `set` shows one only when it replaces a value. `export` and `import` also ask for a passphrase. Keep the passphrase with the file, because the file cannot be opened without it.
+Most commands show one approval dialog. `list` shows none, and `set` shows one only when it replaces a value. `export` and `import` also ask for a passphrase. Store the passphrase somewhere safe, because the backup cannot be opened without it.
 
 A secret name has the form of an environment variable name: it starts with a letter or `_` and continues with letters, digits, or `_`. To give several secrets to `run`, repeat `--env`. One dialog covers all of them.
 
 ## The askkey window
 
 Open **askkey** from your Applications folder to add, show, copy, or delete a secret without the terminal. Showing, copying, replacing, and deleting a secret each show the same approval dialog as the command line.
-
-<img src="./assets/example-ui.webp" alt="The askkey window" width="400">
 
 ## AI agents
 
