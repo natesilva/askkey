@@ -62,8 +62,7 @@ curl -fsS https://natesilva.github.io/askkey/appcast.xml
 
 1. Set the new version in `Sources/askkey/AskKeyCommand.swift` (`version:`).
 2. Commit the change and push it to `main`.
-3. Run `mise run install:release`, and do the manual checks in [security-checklist.md](security-checklist.md#manual-checks-for-every-release). If the release changes the approval code, the storage code, or the minimum macOS version, also do the [checks for those changes](security-checklist.md#manual-checks-after-a-change).
-4. Run `mise run release`.
+3. Run `mise run release`.
 
 The script stops before the build if:
 

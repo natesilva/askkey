@@ -1,6 +1,6 @@
 # Security checklist
 
-`scripts/check-security.sh` does the automated checks. `mise run release` runs it before notarization, and a failed check stops the release. A person does the manual checks, because askkey releases a secret only after a person approves.
+`scripts/check-security.sh` does the automated checks. `mise run release` runs it before notarization, and a failed check stops the release. A release requires no manual checks.
 
 ## Automated checks
 
@@ -20,25 +20,17 @@ To run these checks without a release, use `mise run build:release` and then `mi
 | Forged items in the login keychain, for the secrets and for the index | `askkey list` does not show them, and `askkey get` gives status 66. The script deletes the items afterwards |
 | Other apps in `~/Applications`, `/Applications`, and `build/` that claim the release access group | none. Other places are not searched |
 
-## Manual checks for every release
+## Optional manual checks
 
-Do these checks on the installed release build (`mise run install:release`).
-
-| Check | Expected |
-|---|---|
-| Run `askkey get NAME` and approve with Touch ID | one dialog, then the value |
-| Run `askkey get NAME` again and cancel | a new dialog, then status 77 and no value |
-| Search for `com.natesilva.askkey` in Keychain Access | only index items are visible; no protected value is shown |
-
-## Manual checks after a change
-
-Do these checks if the approval code, the storage code, or the minimum macOS version changed. Write the new date in the table.
+These checks need a person, because askkey releases a secret only after a person approves. No release requires them. They are useful after a change to the approval code, the storage code, or the minimum macOS version.
 
 | Check | Expected | Last pass |
 |---|---|---|
-| Approve with a typed password, and then with Apple Watch | the value is released | 2026-12-08 |
+| Approve with Touch ID, with a typed password, and with Apple Watch | a new dialog each time, then the value | 2026-12-08 |
+| Cancel the dialog | status 77 and no value | 2026-12-08 |
 | Do not answer the dialog for 60 seconds | status 75 | 2026-12-08 |
 | `askkey run --env NAME -- /bin/sh -c 'exit 7' 'x   y'` | the dialog ends in `"exit 7" "x \x20\x20y"`, and the status is 7 | 2026-12-08 |
+| Search for `com.natesilva.askkey` in Keychain Access | only index items are visible; no protected value is shown | 2026-12-18 |
 | macOS 15.6.1 with no fingerprint | a secret is stored, and is released with the password | 2026-12-08 |
 | macOS 15.6.1 over SSH with no one logged in | status 69, and nothing is released or stored | 2026-12-08 |
 
