@@ -7,6 +7,14 @@ IMPORTANT: This file was signed by Sparkle. Any modifications to this file requi
         <title>askkey</title>
         <sparkle:bundleIdentifier>com.natesilva.askkey</sparkle:bundleIdentifier>
         <item>
+            <title>0.5.2</title>
+            <pubDate>Sun, 20 Dec 2026 00:08:16 -0800</pubDate>
+            <sparkle:version>75</sparkle:version>
+            <sparkle:shortVersionString>0.5.2</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>15.0</sparkle:minimumSystemVersion>
+            <enclosure url="https://github.com/natesilva/askkey/releases/download/v0.5.2/askkey-0.5.2.zip" length="4286433" type="application/octet-stream" sparkle:edSignature="pirqEBL9zrbQ/Kjd7MHlNsB1k7GGhJV2gp1WspDj2FG+TNbgnj3S97T1Lftc1ParXmsPUldAnMEKotlwiUecAQ=="/>
+        </item>
+        <item>
             <title>0.5.1</title>
             <pubDate>Sun, 20 Dec 2026 00:02:26 -0800</pubDate>
             <sparkle:version>73</sparkle:version>
@@ -22,17 +30,9 @@ IMPORTANT: This file was signed by Sparkle. Any modifications to this file requi
             <sparkle:minimumSystemVersion>15.0</sparkle:minimumSystemVersion>
             <enclosure url="https://github.com/natesilva/askkey/releases/download/v0.5.0/askkey-0.5.0.zip" length="4287658" type="application/octet-stream" sparkle:edSignature="xppp1W9PjbbUrkMy1gIZRo5idb4QTBPrZpUm1VtNs5mihcOWiNKRfOomYlPuz1x1DjbvmCc4d2Xl3+oRF4K8Bg=="/>
         </item>
-        <item>
-            <title>0.4.0</title>
-            <pubDate>Sat, 19 Dec 2026 22:17:34 -0800</pubDate>
-            <sparkle:version>67</sparkle:version>
-            <sparkle:shortVersionString>0.4.0</sparkle:shortVersionString>
-            <sparkle:minimumSystemVersion>15.0</sparkle:minimumSystemVersion>
-            <enclosure url="https://github.com/natesilva/askkey/releases/download/v0.4.0/askkey-0.4.0.zip" length="4268592" type="application/octet-stream" sparkle:edSignature="Sv3MvEUsTBNE0QRksZ8ZfvgbsU18KvnqmekOdszWs/RqUOoydo6O3KD+MNkI8kvUUlVvOy0smMdBIz0sldKBCg=="/>
-        </item>
     </channel>
 </rss>
 <!-- sparkle-signatures:
-edSignature: aVJhm8NJ/kv+edtv6SbMEFG0JvKWm2n+5wEDekY6WcMGs5caNHDFzhkLuznma4yMHFzH40zSV3L0ln7qsGpeCw==
+edSignature: 5h8J/tj5EMBRmFWY+MIQ6KufSTbiV5zkh3sbEPd33MnUxQYHZFQke32UAS/5uDsAqlzdKRfJTKLvg8uD9WGIBQ==
 length: 2326
 -->
