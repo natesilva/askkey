@@ -33,7 +33,6 @@
 "Installed" = "Installed";
 "Installed by Homebrew in %@" = "Installed by Homebrew in %@";
 "Not detected" = "Not detected";
-"Links to another copy of askkey" = "Links to another copy of askkey";
 "%@ already exists and is not changed." = "%@ already exists and is not changed.";
 "askkey cannot reach its keychain" = "askkey cannot reach its keychain";
 "Add Secret" = "Add Secret";

@@ -42,9 +42,7 @@ struct AgentSkillView: View {
                 }
             }
             caption(Text(verbatim: "~/\(destination.skillsDirectory)"))
-            if installation.state == .stale {
-                caption(Text("Links to another copy of askkey"))
-            } else if installation.state == .foreign {
+            if installation.state == .foreign {
                 let path = (installation.path as NSString).abbreviatingWithTildeInPath
                 caption(Text("\(path) already exists and is not changed."))
             }
