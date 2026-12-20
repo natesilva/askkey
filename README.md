@@ -12,7 +12,7 @@ A common way to store a secret on macOS is `security add-generic-password`. By d
 
 **askkey** stores secrets in the macOS data protection keychain, where the system encrypts them and limits access to apps signed for that purpose. Keychain Access does not show these items.
 
-Secrets can be managed from the app, or from the command line using `askkey`.
+Secrets can be managed from the app, or from the command line using `askkey` or `ak`.
 
 <img src="./assets/example-ui.webp" alt="The askkey window" width="400">
 
