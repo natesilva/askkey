@@ -32,6 +32,8 @@ private func document() throws -> String {
     "askkey run --env GITHUB_TOKEN -- gh pr create",
     "`run` sets an environment variable that has the same name as the secret",
     "Use single quotes",
+    "/opt/homebrew/bin/askkey",
+    "/usr/local/bin/askkey",
 ])
 func skillContains(_ instruction: String) throws {
     let text = try document().split(whereSeparator: \.isWhitespace).joined(separator: " ")

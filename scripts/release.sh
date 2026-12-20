@@ -78,6 +78,9 @@ shasum -a 256 dist/askkey-$version.zip
 # The feed is pushed after the release exists, so it never lists a zip that cannot be downloaded.
 scripts/publish-feed.sh --dry-run dist/askkey-$version.zip
 
+# The cask rehearsal checks the tap before the release and feed exist.
+scripts/publish-cask.sh --dry-run dist/askkey-$version.zip
+
 gh release create $tag dist/askkey-$version.zip --target $commit --title "askkey $version" --generate-notes
 
 if ! scripts/publish-feed.sh dist/askkey-$version.zip; then
@@ -85,4 +88,10 @@ if ! scripts/publish-feed.sh dist/askkey-$version.zip; then
   echo "  mise exec -- scripts/publish-feed.sh dist/askkey-$version.zip" >&2
   exit 1
 fi
-echo "released $tag. The update feed is at $ASKKEY_FEED_URL in a few minutes."
+
+if ! scripts/publish-cask.sh dist/askkey-$version.zip; then
+  echo "release.sh: the GitHub release $tag and the update feed exist, but the Homebrew cask is not updated. Run:" >&2
+  echo "  mise exec -- scripts/publish-cask.sh dist/askkey-$version.zip" >&2
+  exit 1
+fi
+echo "released $tag. The update feed is at $ASKKEY_FEED_URL in a few minutes, and the Homebrew cask lists $version."

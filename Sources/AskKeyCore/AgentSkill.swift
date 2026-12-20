@@ -88,7 +88,7 @@ public struct AgentSkill {
 
     private func installation(_ destination: Destination) -> Installation {
         let path = "\(home)/\(destination.skillsDirectory)/askkey"
-        let isCurrent = Self.resolved(path) == Self.resolved(source)
+        let isCurrent = resolvedPath(path) == resolvedPath(source)
         return Installation(
             destination: destination, path: path,
             state: LinkState(path: path, pathInApp: Self.pathInApp, isCurrent: isCurrent),
@@ -110,9 +110,5 @@ public struct AgentSkill {
             try files.removeItem(atPath: installation.path)
         }
         try files.createSymbolicLink(atPath: installation.path, withDestinationPath: source)
-    }
-
-    private static func resolved(_ path: String) -> String {
-        URL(filePath: path).resolvingSymlinksInPath().path
     }
 }

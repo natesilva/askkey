@@ -25,16 +25,25 @@ struct CommandLineToolView: View {
     }
 
     @ViewBuilder private func content(for tool: CommandLineTool) -> some View {
-        let installed = tool.links.filter { $0.state == .installed }.map(\.name)
+        let installed = tool.links.filter(\.isInstalled).map(\.name)
+        let homebrewFolders = Set(tool.links.compactMap(\.homebrewDirectory)).sorted()
+        let reliesOnLocalBin = tool.links.contains {
+            $0.state == .installed && $0.homebrewDirectory == nil
+        }
         let foreign = tool.links.filter { $0.state == .foreign }.map(\.name)
-        if !installed.isEmpty && installed.count + foreign.count == tool.links.count {
+        if !installed.isEmpty && tool.installable.isEmpty {
             Label {
                 Text("Installed")
             } icon: {
                 Image(systemName: "checkmark.circle.fill").foregroundStyle(.green)
             }
             caption(Text("Type \(installed.formatted(.list(type: .or))) in a terminal."))
-            caption(Text("Make sure ~/.local/bin is on your PATH."))
+            if !homebrewFolders.isEmpty {
+                caption(Text("Installed by Homebrew in \(homebrewFolders.formatted(.list(type: .and)))"))
+            }
+            if reliesOnLocalBin {
+                caption(Text("Make sure ~/.local/bin is on your PATH."))
+            }
             Text("This app does not need to be open for askkey to work.")
                 .font(.footnote)
                 .foregroundStyle(.secondary)
@@ -64,14 +73,14 @@ struct CommandLineToolView: View {
 
     private func install() {
         failure = nil
-        let tool = CommandLineTool(
-            program: Self.commandLineProgram,
-            home: FileManager.default.homeDirectoryForCurrentUser.path)
+        let program = Self.commandLineProgram
+        let home = FileManager.default.homeDirectoryForCurrentUser.path
+        let tool = CommandLineTool(program: program, home: home)
         do {
             try tool.install()
         } catch {
             failure = error.localizedDescription
         }
-        self.tool = tool
+        self.tool = CommandLineTool(program: program, home: home)
     }
 }

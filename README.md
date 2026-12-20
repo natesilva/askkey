@@ -20,6 +20,16 @@ Secrets can be managed from the app, or from the command line using `askkey` or 
 
 **askkey** needs macOS 15 or later.
 
+Install with Homebrew:
+
+```sh
+brew install --cask natesilva/tap/askkey
+```
+
+Homebrew installs `askkey.app` and the commands `askkey` and `ak`.
+
+To install without Homebrew:
+
 1. Download `askkey-<version>.zip` from the [releases page](https://github.com/natesilva/askkey/releases), unzip it, and move `askkey.app` to `/Applications`.
 2. Open the app and click **Install Command Line Tool**.
 
@@ -30,6 +40,8 @@ export PATH="$HOME/.local/bin:$PATH"
 ```
 
 You can quit the app. The commands work without it.
+
+The app checks for updates in its window. With Homebrew, `brew upgrade --cask askkey` also installs a newer release. Both update `/Applications/askkey.app` and keep the command links working.
 
 ## Store a secret and use it
 

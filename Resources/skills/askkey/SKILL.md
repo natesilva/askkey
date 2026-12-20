@@ -11,7 +11,8 @@ approves a dialog that names it. You cannot approve it for them.
 ## Use a secret
 
 1. Run `askkey list` to find the name. It shows no dialog. If your shell cannot find `askkey`,
-   use `~/.local/bin/askkey`.
+   use the full path: `~/.local/bin/askkey`, `/opt/homebrew/bin/askkey`, or
+   `/usr/local/bin/askkey`.
 2. Before you run a command that shows a dialog, tell the user the exact command and the
    secret names. Then run it.
 3. Prefer `run` to `get`:

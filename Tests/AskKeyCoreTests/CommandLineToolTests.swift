@@ -6,8 +6,37 @@ import Testing
 
 private let systemProgram = "/Applications/askkey.app/Contents/MacOS/askkey-app"
 
-private func tool(_ home: String, program: String = systemProgram) -> CommandLineTool {
-    CommandLineTool(program: program, home: home)
+private func tool(
+    _ home: String, program: String = systemProgram, homebrewDirectories: [String] = []
+) -> CommandLineTool {
+    CommandLineTool(program: program, home: home, homebrewDirectories: homebrewDirectories)
+}
+
+private func makeApp(in home: String) throws -> (app: String, cli: String) {
+    let app = "\(home)/Applications/askkey.app"
+    let cli = "\(app)/Contents/MacOS/askkey"
+    let program = "\(app)/Contents/MacOS/askkey-app"
+    try FileManager.default.createDirectory(
+        atPath: "\(app)/Contents/MacOS", withIntermediateDirectories: true)
+    try Data().write(to: URL(filePath: program))
+    try FileManager.default.createSymbolicLink(atPath: cli, withDestinationPath: "askkey-app")
+    return (app, cli)
+}
+
+private func makeHomebrewDirectory(in home: String, app: String) throws -> String {
+    let brew = "\(home)/homebrew/bin"
+    let staged = "\(home)/Caskroom/askkey/0.4.0"
+    try FileManager.default.createDirectory(atPath: brew, withIntermediateDirectories: true)
+    try FileManager.default.createDirectory(atPath: staged, withIntermediateDirectories: true)
+    try FileManager.default.createSymbolicLink(
+        atPath: "\(staged)/askkey.app", withDestinationPath: app)
+    return brew
+}
+
+private func addHomebrewLink(_ name: String, brew: String, home: String) throws {
+    let app = "\(home)/Caskroom/askkey/0.4.0/askkey.app/Contents/MacOS/askkey"
+    try FileManager.default.createSymbolicLink(
+        atPath: "\(brew)/\(name)", withDestinationPath: app)
 }
 
 @Test func usesTheUserLocalBinFolder() {
@@ -113,4 +142,126 @@ func offersNothingOutsideApplications(_ program: String) {
 ])
 func choosesTheModeFromTheProgramName(_ program: String, _ window: Bool) {
     #expect(Entry.opensWindow(program: program) == window)
+}
+
+@Test func recognizesHomebrewLinksAndInstallsOnlyMissingCommands() throws {
+    let temporary = try TemporaryHome()
+    defer { temporary.remove() }
+    let home = temporary.path
+    let (app, cli) = try makeApp(in: home)
+    let brew = try makeHomebrewDirectory(in: home, app: app)
+    try addHomebrewLink("askkey", brew: brew, home: home)
+
+    let before = tool(home, program: cli, homebrewDirectories: [brew])
+    #expect(before.links[0].isInstalled)
+    #expect(before.links[0].homebrewDirectory == brew)
+    #expect(before.links[0].state == .missing)
+    #expect(!before.links[1].isInstalled)
+    #expect(before.installable.map(\.name) == ["ak"])
+
+    try before.install()
+
+    let after = tool(home, program: cli, homebrewDirectories: [brew])
+    #expect(after.links.map(\.isInstalled) == [true, true])
+    #expect(after.links.map(\.state) == [.missing, .installed])
+    #expect(after.links[0].homebrewDirectory == brew)
+    #expect(after.links[1].homebrewDirectory == nil)
+    #expect(!FileManager.default.fileExists(atPath: "\(home)/.local/bin/askkey"))
+    #expect(
+        try FileManager.default.destinationOfSymbolicLink(atPath: "\(home)/.local/bin/ak") == cli)
+}
+
+@Test func recognizesBothHomebrewLinksWithoutLocalInstallation() throws {
+    let temporary = try TemporaryHome()
+    defer { temporary.remove() }
+    let home = temporary.path
+    let (app, cli) = try makeApp(in: home)
+    let brew = try makeHomebrewDirectory(in: home, app: app)
+    try addHomebrewLink("askkey", brew: brew, home: home)
+    try addHomebrewLink("ak", brew: brew, home: home)
+
+    let result = tool(home, program: cli, homebrewDirectories: [brew])
+
+    #expect(result.links.map(\.homebrewDirectory) == [brew, brew])
+    #expect(result.installable.isEmpty)
+    #expect(!FileManager.default.fileExists(atPath: "\(home)/.local/bin"))
+}
+
+@Test func repairsStaleLocalLinksWhenHomebrewProvidesCommands() throws {
+    let temporary = try TemporaryHome()
+    defer { temporary.remove() }
+    let home = temporary.path
+    let (app, cli) = try makeApp(in: home)
+    let brew = try makeHomebrewDirectory(in: home, app: app)
+    try addHomebrewLink("askkey", brew: brew, home: home)
+    try addHomebrewLink("ak", brew: brew, home: home)
+    let bin = "\(home)/.local/bin"
+    try FileManager.default.createDirectory(atPath: bin, withIntermediateDirectories: true)
+    for name in ["askkey", "ak"] {
+        try FileManager.default.createSymbolicLink(
+            atPath: "\(bin)/\(name)", withDestinationPath: "/old/askkey.app/Contents/MacOS/askkey")
+    }
+
+    let before = tool(home, program: cli, homebrewDirectories: [brew])
+    #expect(before.links.map(\.state) == [.stale, .stale])
+    #expect(before.links.map(\.homebrewDirectory) == [brew, brew])
+    #expect(before.installable.map(\.name) == ["askkey", "ak"])
+
+    try before.install()
+
+    let after = tool(home, program: cli, homebrewDirectories: [brew])
+    #expect(after.links.map(\.state) == [.installed, .installed])
+    #expect(after.links.map(\.homebrewDirectory) == [brew, brew])
+    #expect(after.installable.isEmpty)
+    for name in ["askkey", "ak"] {
+        #expect(
+            try FileManager.default.destinationOfSymbolicLink(atPath: "\(bin)/\(name)") == cli)
+    }
+}
+
+@Test func ignoresHomebrewLinkToAnotherProgram() throws {
+    let temporary = try TemporaryHome()
+    defer { temporary.remove() }
+    let home = temporary.path
+    let (_, cli) = try makeApp(in: home)
+    let brew = "\(home)/homebrew/bin"
+    try FileManager.default.createDirectory(atPath: brew, withIntermediateDirectories: true)
+    try FileManager.default.createSymbolicLink(
+        atPath: "\(brew)/askkey", withDestinationPath: "/usr/bin/true")
+
+    let result = tool(home, program: cli, homebrewDirectories: [brew])
+
+    #expect(!result.links[0].isInstalled)
+    #expect(result.links[0].homebrewDirectory == nil)
+    #expect(result.installable.map(\.name) == ["askkey", "ak"])
+    try result.install()
+    #expect(
+        try FileManager.default.destinationOfSymbolicLink(atPath: "\(brew)/askkey") == "/usr/bin/true")
+}
+
+@Test func keepsForeignFileInUserFolderWhenHomebrewProvidesOtherCommand() throws {
+    let temporary = try TemporaryHome()
+    defer { temporary.remove() }
+    let home = temporary.path
+    let (app, cli) = try makeApp(in: home)
+    let brew = try makeHomebrewDirectory(in: home, app: app)
+    try addHomebrewLink("askkey", brew: brew, home: home)
+    let bin = "\(home)/.local/bin"
+    try FileManager.default.createDirectory(atPath: bin, withIntermediateDirectories: true)
+    let owned = Data("another program".utf8)
+    try owned.write(to: URL(filePath: "\(bin)/ak"))
+
+    let result = tool(home, program: cli, homebrewDirectories: [brew])
+
+    #expect(result.links.map(\.isInstalled) == [true, false])
+    #expect(result.installable.isEmpty)
+    try result.install()
+    #expect(try Data(contentsOf: URL(filePath: "\(bin)/ak")) == owned)
+    #expect(!FileManager.default.fileExists(atPath: "\(bin)/askkey"))
+}
+
+@Test func defaultHomebrewDirectoriesUseTheEnvironmentPrefix() {
+    #expect(
+        CommandLineTool.defaultHomebrewDirectories(environment: ["HOMEBREW_PREFIX": "/custom/brew"])
+            == ["/custom/brew/bin", "/opt/homebrew/bin", "/usr/local/bin"])
 }

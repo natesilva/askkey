@@ -9,6 +9,7 @@
 - `gh` authenticated for `natesilva/askkey`. Check it with `gh auth status`.
 - The update signing key in the login keychain. See [Update signing key](#update-signing-key).
 - Push access to the `gh-pages` branch, which holds the update feed. See [Update feed](#update-feed).
+- Push access to the Homebrew tap repository `natesilva/homebrew-tap` over SSH. The cask is `Casks/askkey.rb`.
 - At least one secret in the release build of askkey on this Mac. The security checks need an item that other programs cannot read.
 - Xcode with its macOS SDK. Check it with `xcrun --sdk macosx --show-sdk-version`.
 
@@ -58,6 +59,12 @@ Then turn on GitHub Pages for the branch `gh-pages` and the folder `/` in the re
 curl -fsS https://natesilva.github.io/askkey/appcast.xml
 ```
 
+## Homebrew cask
+
+The cask is `Casks/askkey.rb` in `natesilva/homebrew-tap`. It installs `askkey.app` and the commands `askkey` and `ak` in Homebrew's bin folder. It declares `auto_updates true`, so `brew upgrade` does not replace an app that Sparkle already updated to the same version.
+
+`scripts/publish-cask.sh` updates the cask version and SHA-256 from a release zip and pushes the tap commit. It can run again after a failure. `scripts/release.sh` runs it with `--dry-run` before the GitHub release and for real after the update feed is published.
+
 ## Steps
 
 1. Set the new version in `Sources/askkey/AskKeyCommand.swift` (`version:`).
@@ -77,7 +84,7 @@ The script stops before the build if:
 
 After the build, the script runs `scripts/check-security.sh`, which does the [automated security checks](security-checklist.md#automated-checks). To run them without a release, use `mise run build:release` and then `mise run check:security`.
 
-After notarization succeeds, the script runs `scripts/publish-feed.sh --dry-run`, which signs the new feed but does not publish it. It then creates the GitHub release `v<version>` at the built commit, attaches `askkey-<version>.zip`, and generates the release notes. As the last step, it runs `scripts/publish-feed.sh`, which adds the version to the latest feed on `gh-pages` and pushes it. If a test, a security check, notarization, or the signing of the feed fails, the script creates no tag and no release.
+After notarization succeeds, the script runs `scripts/publish-feed.sh --dry-run`, which signs the new feed but does not publish it, and `scripts/publish-cask.sh --dry-run`, which checks that the cask update can be prepared. It then creates the GitHub release `v<version>` at the built commit, attaches `askkey-<version>.zip`, and generates the release notes. It runs `scripts/publish-feed.sh`, which adds the version to the latest feed on `gh-pages` and pushes it, and then runs `scripts/publish-cask.sh`, which updates the cask in the tap and pushes it. If a test, a security check, notarization, the signing of the feed, or the cask rehearsal fails, the script creates no tag and no release.
 
 ## Verification
 
@@ -86,6 +93,9 @@ After notarization succeeds, the script runs `scripts/publish-feed.sh --dry-run`
 3. Run `unzip askkey-<version>.zip` and then `spctl --assess --type execute --verbose askkey.app`. The result is `accepted`.
 4. Run `curl -fsS https://natesilva.github.io/askkey/appcast.xml`. The feed lists the new version. GitHub Pages can need a few minutes.
 5. Open the previous version and choose "Check for Updates…". The app offers the new version and installs it.
+6. Run `brew update && brew audit --cask --online natesilva/tap/askkey`. It reports no problems.
+7. Run `brew install --cask natesilva/tap/askkey`. Verify `askkey --version` and `ak --help` run the command line tool, and the Setup page names the Homebrew bin folder and shows no install button.
+8. Run `brew uninstall --cask askkey`. Verify the app and both Homebrew command links are removed.
 
 ## Recovery
 
@@ -102,6 +112,12 @@ If the publication of the feed fails, the GitHub release exists, but installed a
 
 ```sh
 mise exec -- scripts/publish-feed.sh dist/askkey-<version>.zip
+```
+
+If the publication of the cask fails, the GitHub release and the update feed exist, but Homebrew does not list the new version. Correct the cause and publish the cask again:
+
+```sh
+mise exec -- scripts/publish-cask.sh dist/askkey-<version>.zip
 ```
 
 To withdraw a release, remove its `<item>` from `appcast.xml` on `gh-pages`, sign the feed again, and push it:

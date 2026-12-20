@@ -31,6 +31,7 @@
 "Agent Skill" = "Agent Skill";
 "Please move askkey to the Applications folder to install agent skills." = "Please move askkey to the Applications folder to install agent skills.";
 "Installed" = "Installed";
+"Installed by Homebrew in %@" = "Installed by Homebrew in %@";
 "Not detected" = "Not detected";
 "Links to another copy of askkey" = "Links to another copy of askkey";
 "%@ already exists and is not changed." = "%@ already exists and is not changed.";

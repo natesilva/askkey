@@ -1,5 +1,9 @@
 import Foundation
 
+func resolvedPath(_ path: String) -> String {
+    URL(filePath: path).resolvingSymlinksInPath().path
+}
+
 public enum LinkState: Equatable, Sendable {
     case missing
     case installed
