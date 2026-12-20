@@ -187,7 +187,7 @@ func choosesTheModeFromTheProgramName(_ program: String, _ window: Bool) {
     #expect(!FileManager.default.fileExists(atPath: "\(home)/.local/bin"))
 }
 
-@Test func repairsStaleLocalLinksWhenHomebrewProvidesCommands() throws {
+@Test func countsHomebrewLinksAsInstalledWhenLocalLinksAreStale() throws {
     let temporary = try TemporaryHome()
     defer { temporary.remove() }
     let home = temporary.path
@@ -204,18 +204,16 @@ func choosesTheModeFromTheProgramName(_ program: String, _ window: Bool) {
 
     let before = tool(home, program: cli, homebrewDirectories: [brew])
     #expect(before.links.map(\.state) == [.stale, .stale])
+    #expect(before.links.map(\.isInstalled) == [true, true])
     #expect(before.links.map(\.homebrewDirectory) == [brew, brew])
-    #expect(before.installable.map(\.name) == ["askkey", "ak"])
+    #expect(before.installable.isEmpty)
 
     try before.install()
 
-    let after = tool(home, program: cli, homebrewDirectories: [brew])
-    #expect(after.links.map(\.state) == [.installed, .installed])
-    #expect(after.links.map(\.homebrewDirectory) == [brew, brew])
-    #expect(after.installable.isEmpty)
     for name in ["askkey", "ak"] {
         #expect(
-            try FileManager.default.destinationOfSymbolicLink(atPath: "\(bin)/\(name)") == cli)
+            try FileManager.default.destinationOfSymbolicLink(atPath: "\(bin)/\(name)")
+                == "/old/askkey.app/Contents/MacOS/askkey")
     }
 }
 

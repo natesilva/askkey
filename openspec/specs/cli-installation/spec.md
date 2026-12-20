@@ -18,7 +18,7 @@ The app bundle SHALL contain the program `askkey-app` and a command line link `a
 - **THEN** it prints help and opens no window
 
 ### Requirement: Install the command line tool
-The window SHALL offer to create a link in `~/.local/bin` for each of `askkey` and `ak` that has no working link in a Homebrew bin folder or that has a link in `~/.local/bin` to another copy of the app. It MUST create that folder when it is missing and MUST NOT change shell configuration. The window SHALL tell the user to add `~/.local/bin` to `PATH` when necessary.
+The window SHALL offer to create a link in `~/.local/bin` for each of `askkey` and `ak` that has no working link in a Homebrew bin folder. It MUST create that folder when it is missing and MUST NOT change shell configuration. The window SHALL tell the user to add `~/.local/bin` to `PATH` when necessary.
 
 #### Scenario: Install in the user folder
 - **WHEN** the user selects the install button
@@ -27,10 +27,6 @@ The window SHALL offer to create a link in `~/.local/bin` for each of `askkey` a
 #### Scenario: Missing folder
 - **WHEN** `~/.local/bin` does not exist and the user selects the install button
 - **THEN** askkey creates the folder and the links
-
-#### Scenario: Stale link with a Homebrew command
-- **WHEN** Homebrew provides `askkey` and `~/.local/bin/askkey` leads to another copy of the app
-- **THEN** the window offers to repair the link, and the repaired link starts the installed app
 
 ### Requirement: Links point to an installed app
 The app MUST offer installation only when it is a release app at `/Applications/askkey.app` or `~/Applications/askkey.app`, and otherwise SHALL say what to do.
@@ -54,10 +50,10 @@ The window MUST NOT read, list, or change any secret.
 - **THEN** no approval dialog for a secret appears
 
 ### Requirement: Homebrew command links are recognized
-The Setup page SHALL treat `askkey` and `ak` as installed when a link in a Homebrew bin folder resolves to the app's command line program. It SHALL name the Homebrew folder and MUST NOT offer to create a missing link in `~/.local/bin` for that command. It SHALL still offer to repair a link in `~/.local/bin` that leads to another copy of the app. The app MUST NOT change files in Homebrew's bin folders.
+The Setup page SHALL treat `askkey` and `ak` as installed when a link in a Homebrew bin folder resolves to the app's command line program. It SHALL name the Homebrew folder and MUST NOT offer an installation in `~/.local/bin` for that command. The app MUST NOT change files in Homebrew's bin folders.
 
 #### Scenario: Commands installed by Homebrew
-- **WHEN** Homebrew installed the app and created `askkey` and `ak` in `/opt/homebrew/bin` or `/usr/local/bin`, and `~/.local/bin` has no links for them
+- **WHEN** Homebrew installed the app and created `askkey` and `ak` in `/opt/homebrew/bin` or `/usr/local/bin`
 - **THEN** the Setup page shows both commands as installed, names the folder, and shows no install button for them
 
 #### Scenario: Homebrew link does not lead to this app

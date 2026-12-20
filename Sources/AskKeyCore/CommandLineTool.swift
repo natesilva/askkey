@@ -56,11 +56,9 @@ public struct CommandLineTool {
             let path = "\(directory)/\(name)"
             let state = Self.state(of: path, program: program)
             guard state == .missing || state == .stale else { continue }
-            if state == .missing && homebrewDirectories.contains(where: {
+            guard !homebrewDirectories.contains(where: {
                 Self.isCurrentLink("\($0)/\(name)", program: program)
-            }) {
-                continue
-            }
+            }) else { continue }
             if state == .stale {
                 try files.removeItem(atPath: path)
             }
@@ -79,11 +77,7 @@ public struct CommandLineTool {
     }
 
     private static func needsInstall(_ link: Link) -> Bool {
-        switch link.state {
-        case .stale: true
-        case .missing: !link.isInstalled
-        case .installed, .foreign: false
-        }
+        !link.isInstalled && (link.state == .missing || link.state == .stale)
     }
 
     private static func isCurrentLink(_ path: String, program: String) -> Bool {
