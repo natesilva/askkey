@@ -33,6 +33,10 @@ description = "Install the release build"
 depends = ["build:release"]
 run = "scripts/install.sh release"
 
+[tasks."check:security"]
+description = "Run the automated security checks on build/askkey.app"
+run = "scripts/check-security.sh"
+
 [tasks.reset]
 description = "Remove the CLI and agent skill links and the stored window size and position, as before the first install"
 run = "scripts/reset.sh"

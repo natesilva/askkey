@@ -48,6 +48,7 @@ lipo $program -verify_arch arm64
 lipo $program -verify_arch x86_64
 built_version=$(plutil -extract CFBundleShortVersionString raw $app/Contents/Info.plist)
 [[ $built_version == $version ]] || fail "the built version $built_version differs from $version in AskKeyCommand.swift."
+scripts/check-security.sh $app
 
 ditto -c -k --keepParent --norsrc $app $work/askkey.zip
 result=$(xcrun notarytool submit $work/askkey.zip \

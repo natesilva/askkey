@@ -1,6 +1,6 @@
 # Releasing askkey
 
-`scripts/release.sh` tests, builds, notarizes, and publishes a release. Run it with `mise run release`.
+`scripts/release.sh` tests, builds, checks, notarizes, and publishes a release. Run it with `mise run release`.
 
 ## Prerequisites
 
@@ -9,6 +9,7 @@
 - `gh` authenticated for `natesilva/askkey`. Check it with `gh auth status`.
 - The update signing key in the login keychain. See [Update signing key](#update-signing-key).
 - Push access to the `gh-pages` branch, which holds the update feed. See [Update feed](#update-feed).
+- At least one secret in the release build of askkey on this Mac. The security checks need an item that other programs cannot read.
 - Xcode with its macOS SDK. Check it with `xcrun --sdk macosx --show-sdk-version`.
 
 ## Update signing key
@@ -61,7 +62,8 @@ curl -fsS https://natesilva.github.io/askkey/appcast.xml
 
 1. Set the new version in `Sources/askkey/AskKeyCommand.swift` (`version:`).
 2. Commit the change and push it to `main`.
-3. Run `mise run release`.
+3. Run `mise run install:release`, and do the manual checks in [security-checklist.md](security-checklist.md#manual-checks-for-every-release). If the release changes the approval code, the storage code, or the minimum macOS version, also do the [checks for those changes](security-checklist.md#manual-checks-after-a-change).
+4. Run `mise run release`.
 
 The script stops before the build if:
 
@@ -74,7 +76,9 @@ The script stops before the build if:
 - `Package.resolved` does not match `Package.swift`,
 - the update signing key is not in the keychain, or it does not match `ASKKEY_UPDATE_PUBLIC_KEY`.
 
-After notarization succeeds, the script runs `scripts/publish-feed.sh --dry-run`, which signs the new feed but does not publish it. It then creates the GitHub release `v<version>` at the built commit, attaches `askkey-<version>.zip`, and generates the release notes. As the last step, it runs `scripts/publish-feed.sh`, which adds the version to the latest feed on `gh-pages` and pushes it. If a test, the signature check, notarization, or the signing of the feed fails, the script creates no tag and no release.
+After the build, the script runs `scripts/check-security.sh`, which does the [automated security checks](security-checklist.md#automated-checks). To run them without a release, use `mise run build:release` and then `mise run check:security`.
+
+After notarization succeeds, the script runs `scripts/publish-feed.sh --dry-run`, which signs the new feed but does not publish it. It then creates the GitHub release `v<version>` at the built commit, attaches `askkey-<version>.zip`, and generates the release notes. As the last step, it runs `scripts/publish-feed.sh`, which adds the version to the latest feed on `gh-pages` and pushes it. If a test, a security check, notarization, or the signing of the feed fails, the script creates no tag and no release.
 
 ## Verification
 
