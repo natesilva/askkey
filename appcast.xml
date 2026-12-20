@@ -1,6 +1,19 @@
-<?xml version="1.0" encoding="utf-8"?>
-<rss version="2.0" xmlns:sparkle="http://www.andymatuschak.org/xml-namespaces/sparkle">
+<?xml version="1.0" encoding="utf-8" standalone="yes"?><!-- sparkle-sign-warning:
+IMPORTANT: This file was signed by Sparkle. Any modifications to this file requires re-signing this file with generate_appcast or sign_update! The signed signature will be embedded at the end of this file.
+--><rss xmlns:sparkle="http://www.andymatuschak.org/xml-namespaces/sparkle" version="2.0">
     <channel>
         <title>askkey</title>
+        <sparkle:bundleIdentifier>com.natesilva.askkey</sparkle:bundleIdentifier>
+        <item>
+            <title>0.4.0</title>
+            <pubDate>Sat, 19 Dec 2026 22:17:34 -0800</pubDate>
+            <sparkle:version>67</sparkle:version>
+            <sparkle:shortVersionString>0.4.0</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>15.0</sparkle:minimumSystemVersion>
+            <enclosure url="https://github.com/natesilva/askkey/releases/download/v0.4.0/askkey-0.4.0.zip" length="4268592" type="application/octet-stream" sparkle:edSignature="Sv3MvEUsTBNE0QRksZ8ZfvgbsU18KvnqmekOdszWs/RqUOoydo6O3KD+MNkI8kvUUlVvOy0smMdBIz0sldKBCg=="></enclosure>
+        </item>
     </channel>
-</rss>
+</rss><!-- sparkle-signatures:
+edSignature: 66VkY05tNMKuQ2o3CMdWh0I6kWNjVUwY9dDjaoesWl/QxRIJPM+Ocbgc3+W4hkgD+XQbgaZ/xUx5Amkn6eTNAg==
+length: 1136
+-->
